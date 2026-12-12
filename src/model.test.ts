@@ -1,0 +1,348 @@
+﻿import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  activeProjects,
+  addCheckpoint,
+  archivedProjects,
+  createProject,
+  deleteProject,
+  editLatestCheckpoint,
+  emptyData,
+  latestNextStep,
+  latestWhere,
+  moveProject,
+  openTaskCount,
+  parseData,
+  renameProject,
+  setArchived,
+  timeAgo,
+  localDate,
+  PROJECT_COLORS,
+  SCHEMA_VERSION,
+  addTask,
+  editTask,
+  completeTask,
+  reopenTask,
+  deleteTask,
+  openTasks,
+  doneTasks,
+  moveTask,
+  setToday,
+  todayTasks,
+  todayOpenCount,
+  msUntilMidnight,
+  effectiveShortcut,
+  nextReminderAt,
+  shouldRemind,
+  shortcutFromKey,
+} from "./model.ts";
+
+const names = (ps: { name: string }[]) => ps.map((p) => p.name);
+
+test("first run gives empty data with default settings", () => {
+  const d = parseData(null);
+  assert.equal(d.schemaVersion, SCHEMA_VERSION);
+  assert.deepEqual(d.projects, []);
+  assert.equal(d.settings.reminderOn, false);
+  assert.equal(d.settings.startAtLogin, false);
+  assert.equal(d.settings.shortcut, null);
+  assert.equal(effectiveShortcut(d.settings), "Ctrl+Alt+N");
+});
+
+test("a stored old default shortcut is replaced by the new default; a chosen one is kept", () => {
+  const stored = (shortcut: string) =>
+    parseData(JSON.stringify({ schemaVersion: 1, projects: [], settings: { shortcut } })).settings;
+  assert.equal(effectiveShortcut(stored("Ctrl+Alt+Space")), "Ctrl+Alt+N");
+  assert.equal(effectiveShortcut(stored("Alt+Q")), "Alt+Q");
+});
+
+test("data survives a JSON round trip", () => {
+  const d = emptyData();
+  const p = createProject(d, "Thesis");
+  addCheckpoint(d, p.id, "Chapter 2 draft", "Fix figure 3");
+  const back = parseData(JSON.stringify(d));
+  assert.deepEqual(back, d);
+});
+
+test("parseData fills missing settings and rejects newer formats", () => {
+  const d = parseData(JSON.stringify({ schemaVersion: 1, projects: [], settings: { volume: 0.2 } }));
+  assert.equal(d.settings.volume, 0.2);
+  assert.equal(d.settings.soundOn, true);
+  assert.deepEqual(d.tasks, []);
+  assert.throws(() => parseData(JSON.stringify({ schemaVersion: 99, projects: [] })));
+  assert.throws(() => parseData("{}"));
+});
+
+test("projects are created with a trimmed name and distinct soft colours", () => {
+  const d = emptyData();
+  const a = createProject(d, "  Work   stuff ");
+  const b = createProject(d, "Code");
+  assert.equal(a.name, "Work stuff");
+  assert.ok(PROJECT_COLORS.includes(a.color as (typeof PROJECT_COLORS)[number]));
+  assert.notEqual(a.color, b.color);
+  assert.throws(() => createProject(d, "   "));
+});
+
+test("rename rejects empty names", () => {
+  const d = emptyData();
+  const p = createProject(d, "A");
+  renameProject(d, p.id, "B");
+  assert.equal(p.name, "B");
+  assert.throws(() => renameProject(d, p.id, " "));
+});
+
+test("archive, restore and delete", () => {
+  const d = emptyData();
+  const a = createProject(d, "A");
+  createProject(d, "B");
+  d.tasks.push({ id: "t", projectId: a.id, text: "x", done: false, doneAt: null, today: false, createdAt: 0 });
+  assert.throws(() => deleteProject(d, a.id), "active projects cannot be deleted");
+  setArchived(d, a.id, true);
+  assert.deepEqual(names(activeProjects(d)), ["B"]);
+  assert.deepEqual(names(archivedProjects(d)), ["A"]);
+  setArchived(d, a.id, false);
+  assert.deepEqual(names(activeProjects(d)), ["A", "B"]);
+  setArchived(d, a.id, true);
+  deleteProject(d, a.id);
+  assert.deepEqual(names(d.projects), ["B"]);
+  assert.equal(d.tasks.length, 0, "tasks of a deleted project go too");
+});
+
+test("reorder moves among active projects and leaves archived ones in place", () => {
+  const d = emptyData();
+  for (const n of ["A", "B", "C", "D"]) createProject(d, n);
+  setArchived(d, d.projects[1].id, true); // B archived
+  const id = (n: string) => d.projects.find((p) => p.name === n)!.id;
+  moveProject(d, id("D"), 0);
+  assert.deepEqual(names(activeProjects(d)), ["D", "A", "C"]);
+  assert.deepEqual(names(d.projects), ["D", "B", "A", "C"]);
+  moveProject(d, id("D"), 99);
+  assert.deepEqual(names(activeProjects(d)), ["A", "C", "D"]);
+});
+
+test("checkpoints append, never overwrite, and need at least one field", () => {
+  const d = emptyData();
+  const p = createProject(d, "P", 1000);
+  addCheckpoint(d, p.id, "first", "", 2000);
+  addCheckpoint(d, p.id, "", "  step\nwith newline ", 3000);
+  assert.equal(p.checkpoints.length, 2);
+  assert.equal(p.checkpoints[0].whereIAm, "first");
+  assert.equal(p.checkpoints[1].nextStep, "step with newline");
+  assert.equal(p.updatedAt, 3000);
+  assert.throws(() => addCheckpoint(d, p.id, "  ", "\n"));
+  assert.equal(p.checkpoints.length, 2);
+});
+
+test("the card shows the latest non-empty where-I-am and next step", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  assert.equal(latestWhere(p), undefined);
+  assert.equal(latestNextStep(p), "");
+  addCheckpoint(d, p.id, "where 1", "next 1");
+  addCheckpoint(d, p.id, "where 2", "");
+  assert.equal(latestWhere(p)?.whereIAm, "where 2");
+  assert.equal(latestNextStep(p), "next 1");
+  addCheckpoint(d, p.id, "", "next 3");
+  assert.equal(latestWhere(p)?.whereIAm, "where 2");
+  assert.equal(latestNextStep(p), "next 3");
+});
+
+test("only the latest checkpoint can be edited", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  assert.throws(() => editLatestCheckpoint(d, p.id, "x", ""));
+  addCheckpoint(d, p.id, "old", "");
+  addCheckpoint(d, p.id, "tpyo", "nxt");
+  editLatestCheckpoint(d, p.id, "typo", "next", 5);
+  assert.equal(p.checkpoints[0].whereIAm, "old");
+  assert.equal(p.checkpoints[1].whereIAm, "typo");
+  assert.equal(p.checkpoints[1].editedAt, 5);
+  assert.throws(() => editLatestCheckpoint(d, p.id, "", ""));
+});
+
+test("open task count ignores done tasks and other projects", () => {
+  const d = emptyData();
+  const t = (projectId: string, done: boolean) =>
+    d.tasks.push({ id: Math.random().toString(), projectId, text: "t", done, doneAt: null, today: false, createdAt: 0 });
+  t("a", false);
+  t("a", false);
+  t("a", true);
+  t("b", false);
+  assert.equal(openTaskCount(d, "a"), 2);
+});
+
+test("tasks: add, edit, complete, undo, delete", () => {
+  const d = emptyData();
+  const p = createProject(d, "P", 0);
+  const a = addTask(d, p.id, "  write   intro ", 10);
+  assert.equal(a.text, "write intro");
+  assert.equal(p.updatedAt, 10);
+  assert.throws(() => addTask(d, p.id, "   "));
+  assert.throws(() => addTask(d, "nope", "x"));
+  editTask(d, a.id, "write the intro", 20);
+  assert.equal(a.text, "write the intro");
+  assert.throws(() => editTask(d, a.id, " "));
+  completeTask(d, a.id, 30);
+  assert.equal(a.done, true);
+  assert.equal(a.doneAt, 30);
+  assert.deepEqual(openTasks(d, p.id), []);
+  assert.deepEqual(doneTasks(d, p.id), [a]);
+  reopenTask(d, a.id, 40);
+  assert.equal(a.done, false);
+  assert.equal(a.doneAt, null);
+  deleteTask(d, a.id, 50);
+  assert.equal(d.tasks.length, 0);
+  assert.equal(p.updatedAt, 50);
+});
+
+test("done tasks are listed most recent first", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const a = addTask(d, p.id, "a");
+  const b = addTask(d, p.id, "b");
+  completeTask(d, a.id, 100);
+  completeTask(d, b.id, 200);
+  assert.deepEqual(doneTasks(d, p.id).map((t) => t.text), ["b", "a"]);
+});
+
+test("reordering tasks stays within the project's open tasks", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const q = createProject(d, "Q");
+  const [a, b, c] = ["a", "b", "c"].map((t) => addTask(d, p.id, t));
+  const other = addTask(d, q.id, "other");
+  const done = addTask(d, p.id, "done");
+  completeTask(d, done.id);
+  moveTask(d, c.id, 0);
+  assert.deepEqual(openTasks(d, p.id).map((t) => t.text), ["c", "a", "b"]);
+  moveTask(d, c.id, 99);
+  assert.deepEqual(openTasks(d, p.id).map((t) => t.text), ["a", "b", "c"]);
+  assert.equal(d.tasks.length, 5);
+  assert.ok(d.tasks.includes(other) && d.tasks.includes(done) && d.tasks.includes(a) && d.tasks.includes(b));
+});
+
+test("Today keeps unfinished tasks and shows today's completions until midnight", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const q = createProject(d, "Q");
+  const day1 = new Date(2026, 3, 10, 9).getTime();
+  const day1Late = new Date(2026, 3, 10, 23, 59).getTime();
+  const day2 = new Date(2026, 3, 11, 8).getTime();
+  const q1 = addTask(d, q.id, "q1");
+  const p1 = addTask(d, p.id, "p1");
+  const p2 = addTask(d, p.id, "p2");
+  addTask(d, p.id, "not today");
+  for (const t of [q1, p1, p2]) setToday(d, t.id, true);
+
+  assert.deepEqual(todayTasks(d, day1).map((t) => t.text), ["p1", "p2", "q1"], "grouped by project order");
+  completeTask(d, p1.id, day1);
+  assert.deepEqual(todayTasks(d, day1Late).map((t) => t.text), ["p2", "q1", "p1"], "done ones last, still visible");
+  assert.equal(todayOpenCount(d, day1Late), 2);
+  assert.deepEqual(todayTasks(d, day2).map((t) => t.text), ["p2", "q1"], "gone after midnight; unfinished stay");
+
+  setToday(d, q1.id, false);
+  assert.deepEqual(todayTasks(d, day2).map((t) => t.text), ["p2"]);
+
+  // Reopening a task finished on an earlier day does not put it back into Today.
+  reopenTask(d, p1.id, day2);
+  assert.equal(p1.today, false);
+  // Reopening a task finished today keeps it in Today.
+  completeTask(d, p2.id, day2);
+  reopenTask(d, p2.id, day2);
+  assert.equal(p2.today, true);
+});
+
+test("clearing Today is reported once a day, only for Today tasks", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const morning = new Date(2026, 3, 10, 9).getTime();
+  const later = new Date(2026, 3, 10, 15).getTime();
+  const nextDay = new Date(2026, 3, 11, 9).getTime();
+  const a = addTask(d, p.id, "a");
+  const b = addTask(d, p.id, "b");
+  const notToday = addTask(d, p.id, "not today");
+  setToday(d, a.id, true);
+  setToday(d, b.id, true);
+
+  assert.equal(completeTask(d, a.id, morning).todayCleared, false, "one still open");
+  assert.equal(completeTask(d, notToday.id, morning).todayCleared, false, "not a Today task");
+  assert.equal(completeTask(d, b.id, morning).todayCleared, true);
+  assert.equal(d.celebratedOn, "2026-04-10");
+
+  // Same day again: no second celebration.
+  reopenTask(d, b.id, later);
+  assert.equal(completeTask(d, b.id, later).todayCleared, false);
+
+  // A new day can celebrate again.
+  const c = addTask(d, p.id, "c");
+  setToday(d, c.id, true);
+  assert.equal(completeTask(d, c.id, nextDay).todayCleared, true);
+});
+
+test("Today leaves out archived projects", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const t = addTask(d, p.id, "t");
+  setToday(d, t.id, true);
+  setArchived(d, p.id, true);
+  assert.deepEqual(todayTasks(d), []);
+});
+
+test("msUntilMidnight", () => {
+  assert.equal(msUntilMidnight(new Date(2026, 0, 1, 23, 0).getTime()), 3600_000);
+});
+
+test("timeAgo reads naturally", () => {
+  const now = new Date(2026, 5, 15, 15, 0).getTime();
+  const at = (y: number, m: number, d: number, h = 12) => new Date(y, m, d, h).getTime();
+  assert.equal(timeAgo(now - 20_000, now), "just now");
+  assert.equal(timeAgo(now - 5 * 60_000, now), "5 min ago");
+  assert.equal(timeAgo(now - 3 * 3600_000, now), "3 h ago");
+  assert.equal(timeAgo(at(2026, 5, 14, 23), now), "yesterday");
+  assert.equal(timeAgo(at(2026, 5, 11), now), "4 days ago");
+  assert.equal(timeAgo(at(2026, 4, 25), now), "3 weeks ago");
+  assert.equal(timeAgo(at(2026, 0, 3), now), "3 Jan 2026");
+});
+
+test("localDate is YYYY-MM-DD in local time", () => {
+  assert.equal(localDate(new Date(2026, 0, 5, 23, 59).getTime()), "2026-01-05");
+});
+
+test("nextReminderAt picks today if still ahead, otherwise tomorrow", () => {
+  const now = new Date(2026, 4, 10, 17, 0).getTime();
+  assert.equal(nextReminderAt("18:30", now), new Date(2026, 4, 10, 18, 30).getTime());
+  assert.equal(nextReminderAt("09:00", now), new Date(2026, 4, 11, 9, 0).getTime());
+  assert.equal(nextReminderAt("17:00", now), new Date(2026, 4, 11, 17, 0).getTime(), "exactly now counts as passed");
+});
+
+test("the reminder is off by default, at most once a day, and skipped if missed", () => {
+  const d = emptyData();
+  const due = new Date(2026, 4, 10, 18, 0).getTime();
+  assert.equal(shouldRemind(d, due, due), false, "off by default");
+  d.settings.reminderOn = true;
+  assert.equal(shouldRemind(d, due, due - 1000), false, "not before its time");
+  assert.equal(shouldRemind(d, due, due + 5 * 60_000), true);
+  assert.equal(shouldRemind(d, due, due + 60 * 60_000), false, "missed: skipped");
+  d.remindedOn = "2026-05-10";
+  assert.equal(shouldRemind(d, due, due), false, "already shown today");
+});
+
+test("shortcutFromKey", () => {
+  // keyCode as the browser reports it for the physical key in the given code (US layout).
+  const usKeyCode = (code: string) =>
+    /^Key[A-Z]$/.test(code) ? code.charCodeAt(3) : /^Digitd$/.test(code) ? code.charCodeAt(5) : code === "Space" ? 32 : /^Fd+$/.test(code) ? 111 + Number(code.slice(1)) : code === "Enter" ? 13 : 17;
+  const k = (code: string, mods: Partial<{ ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean; keyCode: number }> = {}) =>
+    shortcutFromKey({ code, keyCode: usKeyCode(code), ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods });
+  assert.equal(k("KeyN", { ctrlKey: true, altKey: true }), "Ctrl+Alt+N");
+  assert.equal(k("Space", { ctrlKey: true, shiftKey: true }), "Ctrl+Shift+Space");
+  assert.equal(k("Digit5", { metaKey: true }), "Super+5");
+  assert.equal(k("F9", { altKey: true }), "Alt+F9");
+  assert.equal(k("KeyN"), "needs-modifier");
+  assert.equal(k("KeyN", { shiftKey: true }), "needs-modifier");
+  assert.equal(k("ControlLeft", { ctrlKey: true }), null);
+  assert.equal(k("Enter", { ctrlKey: true }), null);
+  // AZERTY: the key in the US "Q" position types A; the shortcut must say A.
+  assert.equal(k("KeyQ", { ctrlKey: true, altKey: true, keyCode: 65 }), "Ctrl+Alt+A");
+  // No keyCode available: fall back to the physical position.
+  assert.equal(k("KeyK", { ctrlKey: true, keyCode: 0 }), "Ctrl+K");
+});

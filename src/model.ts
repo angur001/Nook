@@ -1,0 +1,515 @@
+﻿// Nook data model. Pure functions only (no DOM, no Tauri) so they can be unit tested.
+// Functions mutate the AppData they are given; the caller persists afterwards.
+
+export const SCHEMA_VERSION = 1;
+
+/** Soft project colours. The first four are the app accents. */
+export const PROJECT_COLORS = [
+  "#A85A3C", // terracotta
+  "#8FA583", // sage
+  "#E3B566", // honey
+  "#D4A0A0", // dusty rose
+  "#9DB0BC", // misty blue
+  "#B9A6C4", // lavender
+] as const;
+
+export interface Checkpoint {
+  id: string;
+  /** When it was saved (ms since epoch). */
+  at: number;
+  whereIAm: string;
+  nextStep: string;
+  /** Set when the latest checkpoint was edited to fix a typo. */
+  editedAt?: number;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  color: string;
+  archived: boolean;
+  createdAt: number;
+  /** Last time a checkpoint or task changed. Drives "updated 2 h ago". */
+  updatedAt: number;
+  /** Oldest first. Never rewritten, except to edit the latest one. */
+  checkpoints: Checkpoint[];
+}
+
+export interface Task {
+  id: string;
+  projectId: string;
+  text: string;
+  done: boolean;
+  doneAt: number | null;
+  today: boolean;
+  createdAt: number;
+}
+
+export interface Settings {
+  soundOn: boolean;
+  volume: number;
+  animationsOn: boolean;
+  reminderOn: boolean;
+  reminderTime: string;
+  startAtLogin: boolean;
+  /** Quick capture shortcut chosen by the user; null means DEFAULT_SHORTCUT. */
+  shortcut: string | null;
+  lastProjectId: string | null;
+}
+
+export const DEFAULT_SHORTCUT = "Ctrl+Alt+N";
+
+export function effectiveShortcut(s: Settings): string {
+  return s.shortcut ?? DEFAULT_SHORTCUT;
+}
+
+export interface AppData {
+  schemaVersion: number;
+  /** Display order. Archived projects keep their slot. */
+  projects: Project[];
+  /** Display order within each project. */
+  tasks: Task[];
+  settings: Settings;
+  /** Local date (YYYY-MM-DD) of the last "Today cleared" celebration: at most one a day. */
+  celebratedOn: string | null;
+  /** Local date of the last daily reminder: at most one a day. */
+  remindedOn: string | null;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  soundOn: true,
+  volume: 0.6,
+  animationsOn: true,
+  reminderOn: false,
+  reminderTime: "18:00",
+  startAtLogin: false,
+  shortcut: null,
+  lastProjectId: null,
+};
+
+export function emptyData(): AppData {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    projects: [],
+    tasks: [],
+    settings: { ...DEFAULT_SETTINGS },
+    celebratedOn: null,
+    remindedOn: null,
+  };
+}
+
+let idCounter = 0;
+export function newId(): string {
+  idCounter = (idCounter + 1) % 1296;
+  return (
+    Date.now().toString(36) +
+    idCounter.toString(36).padStart(2, "0") +
+    Math.random().toString(36).slice(2, 8)
+  );
+}
+
+// ---------- Loading ----------
+
+/** Turns the stored JSON (or null on first run) into AppData, filling in defaults. */
+export function parseData(json: string | null): AppData {
+  if (json === null) return emptyData();
+  const raw = JSON.parse(json) as Partial<AppData>;
+  if (typeof raw.schemaVersion !== "number" || raw.schemaVersion > SCHEMA_VERSION) {
+    throw new Error("Unsupported data format.");
+  }
+  if (!Array.isArray(raw.projects)) throw new Error("The data has no project list.");
+  const settings: Settings = { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) };
+  // Early builds stored the old default here although nobody could choose a shortcut yet.
+  if (settings.shortcut === "Ctrl+Alt+Space") settings.shortcut = null;
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    projects: raw.projects.map((p) => ({
+      ...p,
+      archived: !!p.archived,
+      checkpoints: Array.isArray(p.checkpoints) ? p.checkpoints : [],
+    })),
+    tasks: Array.isArray(raw.tasks) ? raw.tasks : [],
+    settings,
+    celebratedOn: typeof raw.celebratedOn === "string" ? raw.celebratedOn : null,
+    remindedOn: typeof raw.remindedOn === "string" ? raw.remindedOn : null,
+  };
+}
+
+// ---------- Projects ----------
+
+export function findProject(data: AppData, id: string): Project | undefined {
+  return data.projects.find((p) => p.id === id);
+}
+
+export function activeProjects(data: AppData): Project[] {
+  return data.projects.filter((p) => !p.archived);
+}
+
+export function archivedProjects(data: AppData): Project[] {
+  return data.projects.filter((p) => p.archived);
+}
+
+function cleanName(name: string): string {
+  return name.replace(/\s+/g, " ").trim();
+}
+
+export function createProject(data: AppData, name: string, now = Date.now()): Project {
+  const clean = cleanName(name);
+  if (!clean) throw new Error("A project needs a name.");
+  const used = new Set(activeProjects(data).map((p) => p.color));
+  const color =
+    PROJECT_COLORS.find((c) => !used.has(c)) ??
+    PROJECT_COLORS[data.projects.length % PROJECT_COLORS.length];
+  const project: Project = {
+    id: newId(),
+    name: clean,
+    color,
+    archived: false,
+    createdAt: now,
+    updatedAt: now,
+    checkpoints: [],
+  };
+  data.projects.push(project);
+  return project;
+}
+
+export function renameProject(data: AppData, id: string, name: string): void {
+  const clean = cleanName(name);
+  if (!clean) throw new Error("A project needs a name.");
+  const p = findProject(data, id);
+  if (p) p.name = clean;
+}
+
+export function setProjectColor(data: AppData, id: string, color: string): void {
+  const p = findProject(data, id);
+  if (p) p.color = color;
+}
+
+export function setArchived(data: AppData, id: string, archived: boolean): void {
+  const p = findProject(data, id);
+  if (p) p.archived = archived;
+}
+
+/** Deletes a project and its tasks. Only archived projects can be deleted. */
+export function deleteProject(data: AppData, id: string): void {
+  const p = findProject(data, id);
+  if (!p) return;
+  if (!p.archived) throw new Error("Archive a project before deleting it.");
+  data.projects = data.projects.filter((x) => x.id !== id);
+  data.tasks = data.tasks.filter((t) => t.projectId !== id);
+  if (data.settings.lastProjectId === id) data.settings.lastProjectId = null;
+}
+
+/**
+ * Moves an active project to `toIndex` among the active projects.
+ * Archived projects keep their places in the underlying array.
+ */
+export function moveProject(data: AppData, id: string, toIndex: number): void {
+  const active = activeProjects(data);
+  const from = active.findIndex((p) => p.id === id);
+  if (from < 0) return;
+  const target = Math.max(0, Math.min(toIndex, active.length - 1));
+  if (target === from) return;
+  const [moved] = active.splice(from, 1);
+  active.splice(target, 0, moved);
+  // Write the new active order back into the active slots of the full list.
+  let i = 0;
+  data.projects = data.projects.map((p) => (p.archived ? p : active[i++]));
+}
+
+// ---------- Checkpoints ----------
+
+function cleanCheckpoint(whereIAm: string, nextStep: string) {
+  const where = whereIAm.trim();
+  const next = nextStep.replace(/[\r\n]+/g, " ").trim();
+  if (!where && !next) throw new Error("Write where you are or a next step.");
+  return { where, next };
+}
+
+export function addCheckpoint(
+  data: AppData,
+  projectId: string,
+  whereIAm: string,
+  nextStep: string,
+  now = Date.now(),
+): Checkpoint {
+  const p = findProject(data, projectId);
+  if (!p) throw new Error("Unknown project.");
+  const { where, next } = cleanCheckpoint(whereIAm, nextStep);
+  const cp: Checkpoint = { id: newId(), at: now, whereIAm: where, nextStep: next };
+  p.checkpoints.push(cp);
+  p.updatedAt = now;
+  return cp;
+}
+
+/** Fixes the latest checkpoint. Earlier ones cannot be changed. */
+export function editLatestCheckpoint(
+  data: AppData,
+  projectId: string,
+  whereIAm: string,
+  nextStep: string,
+  now = Date.now(),
+): void {
+  const p = findProject(data, projectId);
+  const latest = p?.checkpoints.at(-1);
+  if (!p || !latest) throw new Error("There is no checkpoint to edit.");
+  const { where, next } = cleanCheckpoint(whereIAm, nextStep);
+  latest.whereIAm = where;
+  latest.nextStep = next;
+  latest.editedAt = now;
+}
+
+/** Latest non-empty "where I am", so a next-step-only checkpoint doesn't blank the card. */
+export function latestWhere(p: Project): Checkpoint | undefined {
+  return p.checkpoints.findLast((c) => c.whereIAm !== "");
+}
+
+/** Latest non-empty next step. */
+export function latestNextStep(p: Project): string {
+  return p.checkpoints.findLast((c) => c.nextStep !== "")?.nextStep ?? "";
+}
+
+// ---------- Tasks ----------
+
+export function findTask(data: AppData, id: string): Task | undefined {
+  return data.tasks.find((t) => t.id === id);
+}
+
+export function openTaskCount(data: AppData, projectId: string): number {
+  return data.tasks.filter((t) => t.projectId === projectId && !t.done).length;
+}
+
+/** Open tasks of a project, in the user's order. */
+export function openTasks(data: AppData, projectId: string): Task[] {
+  return data.tasks.filter((t) => t.projectId === projectId && !t.done);
+}
+
+/** Completed tasks of a project, most recently completed first. */
+export function doneTasks(data: AppData, projectId: string): Task[] {
+  return data.tasks
+    .filter((t) => t.projectId === projectId && t.done)
+    .sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
+}
+
+function cleanTaskText(text: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) throw new Error("A task needs some text.");
+  return clean;
+}
+
+function touchProject(data: AppData, projectId: string, now: number) {
+  const p = findProject(data, projectId);
+  if (p) p.updatedAt = now;
+}
+
+export function addTask(data: AppData, projectId: string, text: string, now = Date.now()): Task {
+  if (!findProject(data, projectId)) throw new Error("Unknown project.");
+  const task: Task = {
+    id: newId(),
+    projectId,
+    text: cleanTaskText(text),
+    done: false,
+    doneAt: null,
+    today: false,
+    createdAt: now,
+  };
+  data.tasks.push(task);
+  touchProject(data, projectId, now);
+  return task;
+}
+
+export function editTask(data: AppData, id: string, text: string, now = Date.now()): void {
+  const t = findTask(data, id);
+  if (!t) return;
+  t.text = cleanTaskText(text);
+  touchProject(data, t.projectId, now);
+}
+
+/**
+ * Completes a task. 	odayCleared is true when this finished the last open task in Today,
+ * the first time that happens on this day (so the big celebration plays at most once a day).
+ */
+export function completeTask(data: AppData, id: string, now = Date.now()): { todayCleared: boolean } {
+  const t = findTask(data, id);
+  if (!t || t.done) return { todayCleared: false };
+  const wasInToday = todayTasks(data, now).includes(t);
+  t.done = true;
+  t.doneAt = now;
+  touchProject(data, t.projectId, now);
+  const today = localDate(now);
+  const todayCleared = wasInToday && todayOpenCount(data, now) === 0 && data.celebratedOn !== today;
+  if (todayCleared) data.celebratedOn = today;
+  return { todayCleared };
+}
+
+/** Undoes a completion. A task finished on an earlier day does not jump back into Today. */
+export function reopenTask(data: AppData, id: string, now = Date.now()): void {
+  const t = findTask(data, id);
+  if (!t || !t.done) return;
+  if (t.doneAt !== null && t.doneAt < startOfDay(now)) t.today = false;
+  t.done = false;
+  t.doneAt = null;
+  touchProject(data, t.projectId, now);
+}
+
+export function deleteTask(data: AppData, id: string, now = Date.now()): void {
+  const t = findTask(data, id);
+  if (!t) return;
+  data.tasks = data.tasks.filter((x) => x.id !== id);
+  touchProject(data, t.projectId, now);
+}
+
+export function setToday(data: AppData, id: string, today: boolean): void {
+  const t = findTask(data, id);
+  if (t) t.today = today;
+}
+
+/** Moves an open task to `toIndex` among its project's open tasks. */
+export function moveTask(data: AppData, id: string, toIndex: number): void {
+  const t = findTask(data, id);
+  if (!t || t.done) return;
+  const inSlot = (x: Task) => x.projectId === t.projectId && !x.done;
+  const open = data.tasks.filter(inSlot);
+  const from = open.indexOf(t);
+  const target = Math.max(0, Math.min(toIndex, open.length - 1));
+  if (target === from) return;
+  open.splice(from, 1);
+  open.splice(target, 0, t);
+  let i = 0;
+  data.tasks = data.tasks.map((x) => (inSlot(x) ? open[i++] : x));
+}
+
+/**
+ * The Today list: tasks marked for today that are unfinished, or were finished today.
+ * Unfinished first, then finished; grouped by project order; archived projects left out.
+ */
+export function todayTasks(data: AppData, now = Date.now()): Task[] {
+  const dayStart = startOfDay(now);
+  const order = new Map(activeProjects(data).map((p, i) => [p.id, i]));
+  const list = data.tasks.filter(
+    (t) => t.today && order.has(t.projectId) && (!t.done || (t.doneAt ?? 0) >= dayStart),
+  );
+  const rank = (t: Task) => (t.done ? 1 : 0);
+  // Array.prototype.sort is stable, so the user's task order is kept within each project.
+  return list.sort((a, b) => rank(a) - rank(b) || order.get(a.projectId)! - order.get(b.projectId)!);
+}
+
+export function todayOpenCount(data: AppData, now = Date.now()): number {
+  return todayTasks(data, now).filter((t) => !t.done).length;
+}
+
+/** Milliseconds until the next local midnight. */
+export function msUntilMidnight(now = Date.now()): number {
+  const d = new Date(now);
+  d.setHours(24, 0, 0, 0);
+  return d.getTime() - now;
+}
+
+// ---------- Time ----------
+
+/** "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", "3 weeks ago", or a date. */
+export function timeAgo(then: number, now = Date.now()): string {
+  const min = Math.floor((now - then) / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const hours = Math.floor(min / 60);
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  if (then >= startOfToday.getTime()) return `${hours} h ago`;
+  const days = Math.round((startOfToday.getTime() - startOfDay(then)) / 86400000);
+  if (days <= 1) return "yesterday";
+  if (days < 14) return `${days} days ago`;
+  if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
+  return new Date(then).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function startOfDay(t: number): number {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+/** Local date as YYYY-MM-DD. */
+export function localDate(t = Date.now()): string {
+  const d = new Date(t);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+// ---------- Daily reminder ----------
+
+/** If the reminder fires later than this after its time (sleep, busy machine), it is skipped. */
+export const REMINDER_GRACE_MS = 20 * 60_000;
+
+/** The next moment matching `time` ("HH:MM", local) that is after `now`. */
+export function nextReminderAt(time: string, now = Date.now()): number {
+  const [hh, mm] = time.split(":").map(Number);
+  const d = new Date(now);
+  d.setHours(hh || 0, mm || 0, 0, 0);
+  if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+/**
+ * Should a reminder due at `dueAt` be shown at `now`? Only if it's on, not too late
+ * (a missed time is skipped), and none was shown today yet.
+ */
+export function shouldRemind(data: AppData, dueAt: number, now = Date.now()): boolean {
+  const late = now - dueAt;
+  return (
+    data.settings.reminderOn &&
+    late >= 0 &&
+    late <= REMINDER_GRACE_MS &&
+    data.remindedOn !== localDate(dueAt)
+  );
+}
+
+// ---------- Shortcut recording ----------
+
+export interface KeyInfo {
+  code: string;
+  ctrlKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  metaKey: boolean;
+  /**
+   * Layout-aware key code (KeyboardEvent.keyCode): on AZERTY the key labelled A gives 65 ("A").
+   * System shortcuts are registered by this letter, not by physical position (`code`).
+   */
+  keyCode: number;
+}
+
+function keyName(e: KeyInfo): string | null {
+  const k = e.keyCode;
+  if (k >= 65 && k <= 90) return String.fromCharCode(k);
+  if (k >= 48 && k <= 57) return String.fromCharCode(k);
+  if (k >= 112 && k <= 135) return `F${k - 111}`;
+  if (k === 32) return "Space";
+  // Fallback: physical position (e.g. if keyCode is unavailable).
+  if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3);
+  if (/^Digit[0-9]$/.test(e.code)) return e.code.slice(5);
+  if (/^F([1-9]|1[0-9]|2[0-4])$/.test(e.code)) return e.code;
+  if (e.code === "Space") return "Space";
+  return null;
+}
+
+/**
+ * Turns a key press into a shortcut such as "Ctrl+Alt+N".
+ * Returns null while only modifiers are held, or "needs-modifier" for a bare key.
+ */
+export function shortcutFromKey(e: KeyInfo): string | null | "needs-modifier" {
+  const key = keyName(e);
+  if (!key) return null;
+  if (!e.ctrlKey && !e.altKey && !e.metaKey) return "needs-modifier";
+  const parts: string[] = [];
+  if (e.ctrlKey) parts.push("Ctrl");
+  if (e.altKey) parts.push("Alt");
+  if (e.shiftKey) parts.push("Shift");
+  if (e.metaKey) parts.push("Super");
+  parts.push(key);
+  return parts.join("+");
+}

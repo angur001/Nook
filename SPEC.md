@@ -1,0 +1,128 @@
+# Nook: app specification (v1)
+
+"Nook" is a working name.
+
+## 1. Purpose
+
+A small desktop app that answers two questions:
+1. **Where was I** on this project?
+2. **What am I doing today?**
+
+It is used for code, studies and work. It must stay a single-purpose tool. If a feature is not in this document, do not add it.
+
+## 2. Users and platforms
+
+- Two people, each with their own copy and their own data. One uses Windows, one uses Linux.
+- Offline only. No accounts, no sync, no server, no telemetry, no network requests.
+- Interface language: English.
+
+## 3. Principles (in priority order)
+
+1. **Fast.** Capturing a note takes under 10 seconds.
+2. **Lightweight.** Few dependencies, no heavy frameworks.
+3. **Calm at rest, exciting on achievement.**
+4. **Not intrusive.** It never steals focus or interrupts unless the user turned the reminder on.
+
+## 4. Features
+
+### 4.1 Projects
+- Create, rename, reorder and archive. Each has a name and a soft colour.
+- Deleting is only possible from the archive and asks for confirmation.
+- The home screen shows one card per active project: name, latest "where I am" note, next step, open task count, and how long ago it was last updated.
+
+### 4.2 Checkpoints (the core feature)
+- A checkpoint has **Where I am** (free text) and **Next step** (one line), plus a timestamp.
+- Either field may be left empty, but not both.
+- Saving adds to the project's history and never overwrites earlier entries.
+- The card shows the latest "where I am" and the latest non-empty next step.
+- The latest checkpoint can be edited, to fix typos.
+
+### 4.3 Tasks
+- Add (type and press Enter), edit, complete, undo, delete, reorder.
+- Each task belongs to one project.
+- Completed tasks move to a collapsed "Done" section.
+
+### 4.4 Today
+- The user marks tasks for today with one click.
+- The Today view lists them across all projects.
+- Unfinished ones stay in Today until completed or removed by the user.
+- Tasks completed today remain visible there, ticked, until midnight.
+
+### 4.5 Quick capture
+- A global shortcut (default `Ctrl+Alt+Space`, configurable) opens a small window.
+- Pick a project (last used is preselected), then add either a checkpoint or a task.
+- Fully usable by keyboard. `Ctrl+Enter` saves and closes, `Esc` closes.
+- Keep unsaved text if the window is closed by accident.
+- **Linux/Wayland:** in-app global shortcuts may not work. Support a `--quick-note` command line argument that opens the capture window in the already running instance (single instance), so the user can bind it in their system's keyboard settings. Detect Wayland and show these instructions in Settings.
+
+### 4.6 Tray and reminder
+- Closing the main window keeps the app in the system tray. The tray menu has Open, Quick note and Quit. Use the menu for all actions, including on Linux.
+- Optional "start at login" setting, off by default.
+- Daily reminder, **off by default**, with a configurable time: one system notification, "Want to note where you stopped?"
+- It fires at most once a day, only while the app is running. If the time was missed, skip it. The settings screen says this.
+
+## 5. Look, motion and sound
+
+**Style: soft, warm, cosy.** No neon, no glows, no saturated colours.
+
+- Background warm cream `#FAF3E8`, cards `#FFFBF5`, text dark brown `#3E2F28`
+- Accents: terracotta `#A85A3C`, sage `#8FA583`, honey `#E3B566`, dusty rose `#D4A0A0`
+- Rounded corners, soft shadows, generous spacing, one friendly rounded font bundled locally
+- One theme only in v1. Text must stay readable (WCAG AA contrast).
+
+**Rewards** (the part that should feel exciting):
+
+| Event | Animation | Sound |
+|---|---|---|
+| Task completed | Checkbox fills and bounces, a few warm confetti pieces, task slides to Done | Soft wooden "pop" |
+| Checkpoint saved | Card gently pulses, small leaf or sparkle | Gentle two-note chime |
+| Today list cleared (once a day) | Larger, short celebration with a warm message | Short rising melody |
+
+- Vary the pitch and particle pattern slightly so it does not get repetitive.
+- Animations never block input. Task and checkpoint effects last under 1 s, the daily one under 2.5 s.
+- Settings: sound on/off, volume, animations on/off. Respect the system "reduce motion" preference.
+- Make sounds with the Web Audio API (no audio files or audio libraries).
+
+## 6. Technical choices
+
+- **Tauri 2** with **plain TypeScript, HTML and CSS**. Vite for building only. No React or other UI framework, no component or animation libraries.
+- Official Tauri plugins only where needed: global shortcut, single instance, notification, autostart.
+- Ask before adding any other dependency.
+- **Storage:** one JSON file in the OS app data folder, with a `schemaVersion`. Write atomically (temporary file, then rename). Keep the last 7 daily backups. If the file is unreadable, never overwrite it: tell the user and offer a backup.
+- Settings includes "Export data" and "Open data folder".
+
+### Performance targets
+- Quick capture appears in under 150 ms when the app is running (keep the window preloaded and hidden).
+- Cold start under 1.5 s.
+- No polling loops and no animation running while idle.
+- Measure these and report the real numbers, plus idle memory use.
+
+## 7. Packaging
+
+- Windows: `.exe` installer. Linux: `.deb` and AppImage.
+- Build both with GitHub Actions. Make sure sound works in the Linux packages (GStreamer dependencies).
+- README with install steps for a non-developer, including the Wayland shortcut setup and the Windows warning for unsigned installers.
+
+## 8. Not in v1
+
+Sync, sharing, mobile, accounts, automatic activity tracking, AI features, calendar, due dates, priorities, tags, sub-tasks, statistics, streaks, themes, other languages.
+
+## 9. Build order
+
+Stop after each step so the user can try it.
+
+1. Project setup, data storage with tests, projects and checkpoints
+2. Tasks and Today view
+3. Quick capture, shortcut, `--quick-note`, tray
+4. Visual style, animations, sounds
+5. Reminder and settings
+6. Packaging and README, tested on both Windows and Linux
+
+## 10. Done when
+
+- [ ] After a restart, all data is still there.
+- [ ] From another app, a checkpoint can be saved by keyboard only in under 10 seconds.
+- [ ] Each project card shows where the user stopped without any click.
+- [ ] Sound and animations can be turned off separately.
+- [ ] With the reminder off, the app never sends a notification.
+- [ ] It installs and runs on both Windows and the girlfriend's Linux computer.

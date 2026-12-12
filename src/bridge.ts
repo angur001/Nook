@@ -1,0 +1,38 @@
+// Messages between the main window (which owns the data and is the only writer)
+// and the quick capture window.
+
+export const EV = {
+  /** main → capture: the project list, sent after every save and on request. */
+  projects: "nook://projects",
+  /** capture → main: capture page loaded, please send the project list. */
+  captureReady: "nook://capture-ready",
+  /** capture → main: add a checkpoint or task. */
+  captureAdd: "nook://capture-add",
+  /** main → capture: result of a captureAdd. */
+  captureResult: "nook://capture-result",
+  /** Rust → capture: the window was just shown. */
+  captureShown: "nook://capture-shown",
+  /** Rust → main: tray "Quit" chosen; finish saving, then call quit_app. */
+  quit: "nook://quit",
+} as const;
+
+import type { FxSettings } from "./sound.ts";
+
+export interface ProjectsPayload {
+  /** False when the data file could not be read; capture then cannot save. */
+  available: boolean;
+  /** Sound and animation settings, so the capture window plays the checkpoint chime. */
+  fx: FxSettings;
+  projects: { id: string; name: string; color: string }[];
+  lastProjectId: string | null;
+}
+
+export type CaptureAdd =
+  | { requestId: string; projectId: string; kind: "checkpoint"; whereIAm: string; nextStep: string }
+  | { requestId: string; projectId: string; kind: "task"; text: string };
+
+export interface CaptureResult {
+  requestId: string;
+  ok: boolean;
+  error?: string;
+}
