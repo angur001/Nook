@@ -57,6 +57,8 @@ export interface Settings {
   shortcut: string | null;
   lastProjectId: string | null;
   theme: Theme;
+  /** The sleeping dog at the bottom of the main window. */
+  showDog: boolean;
 }
 
 export type Theme = "system" | "light" | "dark";
@@ -90,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   shortcut: null,
   lastProjectId: null,
   theme: "system",
+  showDog: true,
 };
 
 export function emptyData(): AppData {
@@ -196,11 +199,10 @@ export function setArchived(data: AppData, id: string, archived: boolean): void 
   if (p) p.archived = archived;
 }
 
-/** Deletes a project and its tasks. Only archived projects can be deleted. */
+/** Deletes a project with its checkpoints and tasks. The UI confirms first. */
 export function deleteProject(data: AppData, id: string): void {
   const p = findProject(data, id);
   if (!p) return;
-  if (!p.archived) throw new Error("Archive a project before deleting it.");
   data.projects = data.projects.filter((x) => x.id !== id);
   data.tasks = data.tasks.filter((t) => t.projectId !== id);
   if (data.settings.lastProjectId === id) data.settings.lastProjectId = null;
@@ -310,7 +312,7 @@ function touchProject(data: AppData, projectId: string | null, now: number) {
 }
 
 /** Adds a task to a project, or a loose task straight into Today when projectId is null. */
-export function addTask(data: AppData, projectId: string | null, text: string, now = Date.now()): Task {
+export function addTask(data: AppData, projectId: string | null, text: string, now = Date.now(), today = false): Task {
   if (projectId !== null && !findProject(data, projectId)) throw new Error("Unknown project.");
   const task: Task = {
     id: newId(),
@@ -318,7 +320,7 @@ export function addTask(data: AppData, projectId: string | null, text: string, n
     text: cleanTaskText(text),
     done: false,
     doneAt: null,
-    today: projectId === null,
+    today: today || projectId === null,
     createdAt: now,
   };
   data.tasks.push(task);

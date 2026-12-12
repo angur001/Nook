@@ -23,6 +23,7 @@ Small offline desktop app (Tauri 2 + plain TypeScript/HTML/CSS, Vite for buildin
 - `src/model.ts`: pure data logic (types, mutations, dates, reminder timing, `shortcutFromKey`), tested in `model.test.ts`. Put new logic here, with a test.
 - `src/store.ts`: data in memory, load, serialized save, sends the project list to capture. `src/main.ts`: startup, routing, capture handling, shortcut, reminder. `src/router.ts` + `src/views/*`: screens (home, today, project, tasks, settings, archive, nav).
 - `src/sound.ts` (Web Audio, synthesized), `src/effects.ts` (WAAPI; respects the `no-motion` class from settings and prefers-reduced-motion), `src/dom.ts` (`h()` helper, dialogs, toast).
+- `src/dog.ts` (user-supplied): mounted once by `main.ts` into `<footer id="dog">` (in flow, after `#app`), `tabIndex -1`, paused when the window is unfocused or after 20 s without input, sleeping loop played by `src/dog-idle.ts` from a 4 fps timer instead of dog.ts's infinite CSS loops (CSS loops cost 18-38% CPU without the GPU; the timer ~1.5%), wake-up stays CSS; `settings.showDog` hides it.
 - Shortcut recording uses `keyCode` (works on AZERTY), falling back to `code`.
 - Both windows must have identical `additionalBrowserArgs` (includes `--disable-gpu`; halves memory on Windows).
 

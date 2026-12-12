@@ -29,6 +29,8 @@ import { settingsView } from "./views/settings.ts";
 import { registerShortcut, shortcutState } from "./shortcut.ts";
 import { scheduleReminder } from "./reminder.ts";
 import { applyTheme } from "./theme.ts";
+import { mountDog } from "./dog.ts";
+import { dogIdleLoop } from "./dog-idle.ts";
 
 const app = document.getElementById("app")!;
 
@@ -133,6 +135,58 @@ function handleCapture(req: CaptureAdd) {
 
 let dataOk = false;
 
+const DOG_IDLE_MS = 20_000;
+const DOG_FPS = 4;
+
+/** Mounts the dog once; Settings shows or hides its footer. */
+function dog() {
+  const footer = document.getElementById("dog")!;
+  footer.hidden = !data.settings.showDog;
+  // Wakes only when animations are allowed (app setting and system "reduce motion").
+  const button = mountDog(footer, fx.motionOK);
+  // Never in the Tab order, and a click doesn't pull focus out of a field being typed in.
+  button.tabIndex = -1;
+  button.addEventListener("mousedown", (e) => e.preventDefault());
+
+  // The sleeping loop runs from a slow timer (see dog-idle.ts), and only while someone is around:
+  // not when Nook isn't the active window, after DOG_IDLE_MS without input, when the dog is hidden,
+  // or when animations are off.
+  const svg = button.querySelector("svg")!;
+  const loop = dogIdleLoop(svg, DOG_FPS);
+  button.addEventListener("click", () => {
+    if (svg.classList.contains("awake")) loop.clear(); // hand the pose to the CSS wake-up at once
+  });
+  let idle = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const update = () => {
+    const motion = fx.motionOK();
+    if (!motion) loop.clear();
+    loop.set(motion && !idle && !footer.hidden && document.hasFocus());
+  };
+  const active = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      idle = true;
+      update();
+    }, DOG_IDLE_MS);
+    if (idle) {
+      idle = false;
+      update();
+    }
+  };
+  for (const type of ["pointermove", "pointerdown", "keydown", "wheel"]) {
+    window.addEventListener(type, active, { passive: true, capture: true });
+  }
+  window.addEventListener("focus", () => (active(), update()));
+  window.addEventListener("blur", update);
+  // Settings hides the footer or turns animations off (the no-motion class): follow both.
+  const watch = new MutationObserver(update);
+  watch.observe(footer, { attributes: true, attributeFilter: ["hidden"] });
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  active();
+  update();
+}
+
 async function start() {
   setRenderer(render);
   setSaveErrorHandler((msg) => toast(msg, "error"));
@@ -163,6 +217,7 @@ async function start() {
   }
   fx.applyMotionClass();
   render(route());
+  dog();
   void invoke("window_ready", { label: "main" });
 
   void registerShortcut(effectiveShortcut(data.settings)).then((ok) => {

@@ -117,6 +117,7 @@ p {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
   color: inherit;
@@ -839,8 +840,58 @@ code {
   margin: 0 8px 6px;
 }
 
+/* The dog lives in its own footer under the page: in the flow, so it never covers content.
+   Short pages push it to the bottom of the window. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+#app {
+  flex: 1;
+}
+
+#dog {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 28px 12px;
+}
+
+#dog[hidden] {
+  display: none;
+}
+
+/* The sleeping loop is played by dog-idle.ts from a slow timer: switch off dog.ts's endless CSS
+   loops. The wake-up (.awake) still uses its CSS animations. */
+#dog .nook-dog:not(.awake) .body,
+#dog .nook-dog:not(.awake) .head,
+#dog .nook-dog:not(.awake) .z {
+  animation: none;
+}
+
 .card > .task-add {
   margin-bottom: 12px;
+}
+
+.select {
+  min-width: 0;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.task-add-today {
+  display: flex;
+  gap: 8px;
+}
+
+.task-add-today .select {
+  flex: 0 1 auto;
+  max-width: 38%;
+}
+
+.task-add-today .input:not(.select) {
+  flex: 1;
 }
 
 .empty-inline {

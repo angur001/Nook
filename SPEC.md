@@ -27,7 +27,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 
 ### 4.1 Projects
 - Create, rename, reorder and archive. Each has a name and a soft colour.
-- Deleting is only possible from the archive and asks for confirmation.
+- Delete from the project page or the archive; it always asks for confirmation.
 - The home screen shows one card per active project: name, latest "where I am" note, next step, open task count, and how long ago it was last updated.
 
 ### 4.2 Checkpoints (the core feature)
@@ -38,14 +38,14 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - The latest checkpoint can be edited, to fix typos.
 
 ### 4.3 Tasks
-- Add (type and press Enter), edit, complete, undo, delete, reorder.
+- Add (type and press Enter), edit, complete, undo, delete (asks for confirmation), reorder.
 - A task belongs to one project, or to none (a loose task, see Today).
 - Completed tasks move to a collapsed "Done" section.
 
 ### 4.4 Today
 - The user marks tasks for today with one click.
 - The Today view lists them across all projects.
-- Loose tasks (no project) can be added directly in Today. They live only there, carry over until completed or deleted, and are deleted rather than removed from Today.
+- Tasks can be added directly in Today, picking a project or "No project". Loose tasks (no project) live only in Today, carry over until completed or deleted, and are deleted rather than removed from Today.
 - Unfinished ones stay in Today until completed or removed by the user.
 - Tasks completed today remain visible there, ticked, until midnight.
 
@@ -70,6 +70,8 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - Accents: terracotta `#A85A3C`, sage `#8FA583`, honey `#E3B566`, dusty rose `#D4A0A0`
 - Rounded corners, soft shadows, generous spacing, one friendly rounded font bundled locally
 - Light and dark themes (setting: Match system / Light / Dark, default Match system). The dark theme stays warm (cocoa browns, cream text, the same soft accents). Text must stay readable (WCAG AA contrast) in both.
+
+**The dog:** a small sleeping dog sits at the bottom of the main window (`src/dog.ts`). Clicking it wakes it briefly (only when animations are allowed). It never covers content, never takes keyboard focus, holds still when Nook is not the active window or after 20 s without input, and can be hidden in Settings.
 
 **Rewards** (the part that should feel exciting):
 

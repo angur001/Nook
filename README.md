@@ -62,7 +62,8 @@ On **GNOME** (default Fedora, Debian and others) there's no tray unless the **"A
 - **Projects:** each card shows where you stopped, your next step and your open tasks, with no clicks needed. Drag cards to reorder them.
 - **Checkpoint:** inside a project, write *Where I am* and *Next step*, then press **Ctrl+Enter**. Old checkpoints are kept in the History.
 - **Tasks:** type and press Enter. Click the **sun** next to a task to add it to **Today**.
-- **Today:** every task you picked for today, from all your projects. You can also type a task straight into Today for things that don't belong to a project ("call the bank"). It stays there until you tick it off or delete it.
+- **Today:** every task you picked for today, from all your projects. You can also add a task straight from Today: pick a project in the list next to the field, or leave it on **No project** for things like "call the bank". It stays in Today until you tick it off or delete it.
+- **Deleting:** the × next to a task (in a project or in Today), or **Delete…** at the top of a project page. Nook always asks first. To put a project away without losing it, use **Archive** instead. In Today, clicking the **sun** takes a task out of Today but keeps it in its project.
 
 ### Quick note from anywhere
 
@@ -102,6 +103,10 @@ Off until you turn it on in Settings. You choose the time and get one notificati
 ### Light and dark
 
 Nook follows your computer's light or dark mode. To always use one, go to **Settings → Appearance**. On some Linux desktops the automatic choice may stay light; pick **Dark** there instead.
+
+### The dog
+
+A little dog naps at the bottom of the window. Click it to wake it up. It lies still when you are not using Nook. If you'd rather not have it, turn off **Sleeping dog** in **Settings → Appearance**.
 
 ### Sound and animations
 

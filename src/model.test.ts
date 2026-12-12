@@ -97,7 +97,6 @@ test("archive, restore and delete", () => {
   const a = createProject(d, "A");
   createProject(d, "B");
   d.tasks.push({ id: "t", projectId: a.id, text: "x", done: false, doneAt: null, today: false, createdAt: 0 });
-  assert.throws(() => deleteProject(d, a.id), "active projects cannot be deleted");
   setArchived(d, a.id, true);
   assert.deepEqual(names(activeProjects(d)), ["B"]);
   assert.deepEqual(names(archivedProjects(d)), ["A"]);
@@ -107,6 +106,21 @@ test("archive, restore and delete", () => {
   deleteProject(d, a.id);
   assert.deepEqual(names(d.projects), ["B"]);
   assert.equal(d.tasks.length, 0, "tasks of a deleted project go too");
+  // Active projects can be deleted too (the UI asks first).
+  const b = d.projects[0];
+  d.settings.lastProjectId = b.id;
+  deleteProject(d, b.id);
+  assert.deepEqual(d.projects, []);
+  assert.equal(d.settings.lastProjectId, null);
+});
+
+test("a project task added from Today is marked for Today", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const t = addTask(d, p.id, "x", Date.now(), true);
+  assert.equal(t.today, true);
+  assert.deepEqual(todayTasks(d).map((x) => x.text), ["x"]);
+  assert.equal(addTask(d, p.id, "y").today, false, "not by default");
 });
 
 test("reorder moves among active projects and leaves archived ones in place", () => {
@@ -327,6 +341,7 @@ test("finished loose tasks count for Today, show until midnight, then are pruned
 
 test("unknown theme values fall back to system", () => {
   assert.equal(emptyData().settings.theme, "system");
+  assert.equal(emptyData().settings.showDog, true);
   const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, projects: [], settings: { theme: "neon" } });
   assert.equal(parseData(json).settings.theme, "system");
 });

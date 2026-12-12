@@ -1,4 +1,4 @@
-import { h } from "../dom.ts";
+import { confirmDialog, h } from "../dom.ts";
 import { icon } from "../icons.ts";
 import {
   addTask,
@@ -22,13 +22,21 @@ import * as fx from "../effects.ts";
 type Redraw = (focus?: string) => void;
 
 export interface RowOptions {
-  /** Project view: reorder, Today toggle and delete. Today view: project chip and "remove from Today" (delete for loose tasks). */
+  /** Project view: reorder, Today toggle and delete. Today view: project chip, sun to remove from Today, and delete. */
   mode: "project" | "today";
   index?: number;
   redraw: Redraw;
 }
 
 const sel = (taskId: string, part: string) => `[data-task="${taskId}"] ${part}`;
+
+/** Asks, then deletes. Focus goes to the add field afterwards, or back to the button if cancelled. */
+async function confirmDelete(t: Task, commit: (focus?: string) => void) {
+  const ok = await confirmDialog(`Delete "${t.text}"?`, "Delete", true);
+  if (!ok) return document.querySelector<HTMLElement>(sel(t.id, ".delete"))?.focus();
+  deleteTask(data, t.id);
+  commit(".task-add input");
+}
 
 export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
   const { mode, redraw } = opts;
@@ -117,35 +125,15 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
           class: "icon-btn delete",
           "aria-label": `Delete "${t.text}"`,
           title: "Delete",
-          onclick: () => {
-            deleteTask(data, t.id);
-            commit(".task-add input");
-          },
+          onclick: () => void confirmDelete(t, commit),
         },
         icon("close"),
       ),
     );
-  } else if (t.projectId === null) {
-    // A loose task has nowhere else to live: the only way out of Today is deleting it.
-    if (!t.done) {
-      extras.push(
-        h(
-          "button",
-          {
-            class: "icon-btn delete",
-            "aria-label": `Delete "${t.text}"`,
-            title: "Delete",
-            onclick: () => {
-              deleteTask(data, t.id);
-              commit(".task-add input");
-            },
-          },
-          icon("close"),
-        ),
-      );
-    }
   } else {
-    const p = findProject(data, t.projectId);
+    // Today: the project chip, the sun to take a project task out of Today (it stays in its
+    // project), and delete. Loose tasks have no project, so delete is their only way out.
+    const p = t.projectId === null ? undefined : findProject(data, t.projectId);
     if (p) {
       extras.push(
         h(
@@ -159,24 +147,36 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
           p.name,
         ),
       );
-    }
-    if (!t.done) {
-      extras.push(
-        h(
-          "button",
-          {
-            class: "icon-btn delete",
-            "aria-label": `Remove "${t.text}" from Today`,
-            title: "Remove from Today",
-            onclick: () => {
-              setToday(data, t.id, false);
-              commit();
+      if (!t.done) {
+        extras.push(
+          h(
+            "button",
+            {
+              class: "icon-btn sun on",
+              "aria-label": `Remove "${t.text}" from Today (it stays in ${p.name})`,
+              title: "Remove from Today (keeps the task in its project)",
+              onclick: () => {
+                setToday(data, t.id, false);
+                commit();
+              },
             },
-          },
-          icon("close"),
-        ),
-      );
+            icon("sun"),
+          ),
+        );
+      }
     }
+    extras.push(
+      h(
+        "button",
+        {
+          class: "icon-btn delete",
+          "aria-label": `Delete "${t.text}"`,
+          title: "Delete",
+          onclick: () => void confirmDelete(t, commit),
+        },
+        icon("close"),
+      ),
+    );
   }
 
   const draggable = mode === "project" && !t.done;

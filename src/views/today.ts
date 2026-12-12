@@ -1,8 +1,11 @@
 import { h } from "../dom.ts";
-import { addTask, todayTasks } from "../model.ts";
+import { activeProjects, addTask, findProject, todayTasks } from "../model.ts";
 import { topNav } from "./nav.ts";
 import { taskRow } from "./tasks.ts";
 import { data, save } from "../store.ts";
+
+/** Project picked for tasks added in Today; "" means no project. Kept while the app runs. */
+let pick = "";
 
 export function todayView(): HTMLElement {
   const main = h("main", { class: "page page-narrow" });
@@ -22,19 +25,32 @@ export function todayView(): HTMLElement {
     });
     if (previous) input.value = previous.value;
     if (previous && document.activeElement === previous && !focus) focus = ".task-add input";
+
+    const p = findProject(data, pick);
+    if (!p || p.archived) pick = "";
+    const select = h(
+      "select",
+      { class: "input select", "aria-label": "Project for the new task", title: "Project" },
+      h("option", { value: "" }, "No project"),
+      activeProjects(data).map((x) => h("option", { value: x.id }, x.name)),
+    );
+    select.value = pick;
+    select.addEventListener("change", () => (pick = select.value));
+
     const addForm = h(
       "form",
       {
-        class: "task-add",
+        class: "task-add task-add-today",
         onsubmit: (e: Event) => {
           e.preventDefault();
           if (!input.value.trim()) return;
-          addTask(data, null, input.value);
+          addTask(data, pick || null, input.value, Date.now(), true);
           input.value = "";
           save();
           draw(".task-add input");
         },
       },
+      select,
       input,
     );
 

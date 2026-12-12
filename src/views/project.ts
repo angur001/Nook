@@ -1,6 +1,7 @@
 import { autoGrow, confirmDialog, h } from "../dom.ts";
 import {
   addCheckpoint,
+  deleteProject,
   editLatestCheckpoint,
   findProject,
   PROJECT_COLORS,
@@ -31,18 +32,41 @@ export function projectView(id: string): HTMLElement {
       { class: "page-header" },
       h("button", { class: "btn btn-ghost", onclick: () => go({ name: "home" }), "aria-label": "Back to projects" }, "← Projects"),
       h(
-        "button",
-        {
-          class: "btn btn-ghost",
-          onclick: async () => {
-            if (await confirmDialog(`Archive "${p.name}"? You can restore it from the archive.`, "Archive")) {
-              setArchived(data, p.id, true);
-              save();
-              go({ name: "home" });
-            }
+        "div",
+        { class: "row-end" },
+        h(
+          "button",
+          {
+            class: "btn btn-ghost",
+            onclick: async () => {
+              if (await confirmDialog(`Archive "${p.name}"? You can restore it from the archive.`, "Archive")) {
+                setArchived(data, p.id, true);
+                save();
+                go({ name: "home" });
+              }
+            },
           },
-        },
-        "Archive",
+          "Archive",
+        ),
+        h(
+          "button",
+          {
+            class: "btn btn-danger-ghost",
+            onclick: async () => {
+              const ok = await confirmDialog(
+                `Delete "${p.name}" for good? Its checkpoints and tasks will be gone. This cannot be undone. (Archive keeps it out of the way instead.)`,
+                "Delete",
+                true,
+              );
+              if (ok) {
+                deleteProject(data, p.id);
+                save();
+                go({ name: "home" });
+              }
+            },
+          },
+          "Delete…",
+        ),
       ),
     ),
     titleBlock(p),

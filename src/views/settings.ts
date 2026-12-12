@@ -83,7 +83,12 @@ function appearanceSection(): HTMLElement {
     choice("light", "Light"),
     choice("dark", "Dark"),
   );
-  return section("Appearance", row("Theme", "Match system follows your computer's light or dark mode.", group));
+  const dog = switchRow("Sleeping dog", "A little dog naps at the bottom of the window. Click it to wake it up.", s.showDog, (on) => {
+    s.showDog = on;
+    document.getElementById("dog")!.hidden = !on;
+    save();
+  });
+  return section("Appearance", row("Theme", "Match system follows your computer's light or dark mode.", group), dog.row);
 }
 
 // ---------- Sound and animation ----------
