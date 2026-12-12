@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Highest data format this build understands.
-pub const SCHEMA_VERSION: u64 = 1;
+pub const SCHEMA_VERSION: u64 = 2;
 pub const DATA_FILE: &str = "nook-data.json";
 const BACKUP_DIR: &str = "backups";
 const BACKUP_PREFIX: &str = "nook-data-";
@@ -321,6 +321,16 @@ mod tests {
         }
         assert!(s.save(&doc("new"), "2026-01-01").is_err());
         assert_eq!(fs::read_to_string(dir.join(DATA_FILE)).unwrap(), "{ broken");
+    }
+
+    #[test]
+    fn formats_one_and_two_are_readable() {
+        for v in [1, 2] {
+            let dir = temp_dir();
+            fs::write(dir.join(DATA_FILE), format!(r#"{{"schemaVersion":{v},"projects":[]}}"#)).unwrap();
+            let mut s = Storage::new(dir);
+            assert!(matches!(s.load(), LoadResult::Ok { .. }), "format {v}");
+        }
     }
 
     #[test]

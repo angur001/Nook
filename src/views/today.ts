@@ -1,7 +1,11 @@
 import { h } from "../dom.ts";
-import { activeProjects, addTask, findProject, todayTasks } from "../model.ts";
+import { activeProjects, addTask, findProject, jarPebbles, todayTasks } from "../model.ts";
+import { mountJar } from "../fx/jar.ts";
+import { motionOK } from "../fx/effects.ts";
+import { sounds } from "../fx/sounds.ts";
+import { LEAVE_EVENT } from "../router.ts";
 import { topNav } from "./nav.ts";
-import { taskRow } from "./tasks.ts";
+import { freshRewards, taskRow, TODAY_CLEARED } from "./tasks.ts";
 import { data, save } from "../store.ts";
 
 /** Project picked for tasks added in Today; "" means no project. Kept while the app runs. */
@@ -9,6 +13,15 @@ let pick = "";
 
 export function todayView(): HTMLElement {
   const main = h("main", { class: "page page-narrow" });
+
+  // The jar lives outside the redrawn part, so it remembers which pebbles it already shows.
+  const jarBox = h("aside", { class: "today-jar" });
+  const jar = mountJar(jarBox, motionOK);
+  // Clearing Today redraws the list after the last row slides away: wobble once its pebble is in.
+  let wobbleNext = false;
+  const onCleared = () => (wobbleNext = true);
+  document.addEventListener(TODAY_CLEARED, onCleared);
+  window.addEventListener(LEAVE_EVENT, () => document.removeEventListener(TODAY_CLEARED, onCleared), { once: true });
 
   const draw = (focus?: string) => {
     const tasks = todayTasks(data);
@@ -64,25 +77,39 @@ export function todayView(): HTMLElement {
       ),
       h(
         "div",
-        { class: "card" },
-        addForm,
-        tasks.length === 0
-          ? h(
-              "div",
-              { class: "empty empty-inline" },
-              h("p", {}, "Nothing planned for today."),
-              h("p", { class: "muted" }, "Add a task above, or click the sun next to a task in a project."),
-            )
-          : [
-              h(
-                "p",
-                { class: "muted small today-count" },
-                open === 0 ? "All done for today." : open === 1 ? "1 task left" : `${open} tasks left`,
-              ),
-              h("ul", { class: "task-list" }, tasks.map((t) => taskRow(t, { mode: "today", redraw: draw }))),
-            ],
+        { class: "today-body" },
+        h(
+          "div",
+          { class: "card" },
+          addForm,
+          tasks.length === 0
+            ? h(
+                "div",
+                { class: "empty empty-inline" },
+                h("p", {}, "Nothing planned for today."),
+                h("p", { class: "muted" }, "Add a task above, or click the sun next to a task in a project."),
+              )
+            : [
+                h(
+                  "p",
+                  { class: "muted small today-count" },
+                  open === 0 ? "All done for today." : open === 1 ? "1 task left" : `${open} tasks left`,
+                ),
+                h("ul", { class: "task-list" }, tasks.map((t) => taskRow(t, { mode: "today", redraw: draw }))),
+              ],
+        ),
+        jarBox,
       ),
     );
+    // One pebble per task finished today. The pebble sound only for a task that just earned its
+    // reward (re-ticking restores the pebble silently).
+    const dropped = jar.set(jarPebbles(data));
+    if (dropped.some((id) => freshRewards.has(id))) sounds.pebble();
+    freshRewards.clear();
+    if (wobbleNext) {
+      wobbleNext = false;
+      jar.wobble();
+    }
     if (focus) main.querySelector<HTMLElement>(focus)?.focus();
   };
 

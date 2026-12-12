@@ -1,4 +1,4 @@
-import { confirmDialog, h } from "../dom.ts";
+import { h } from "../dom.ts";
 import { icon } from "../icons.ts";
 import {
   addTask,
@@ -10,13 +10,23 @@ import {
   moveTask,
   openTasks,
   reopenTask,
+  setBig,
   setToday,
   type Project,
   type Task,
 } from "../model.ts";
 import { go } from "../router.ts";
 import { data, save } from "../store.ts";
-import * as fx from "../effects.ts";
+import * as fx from "../fx/effects.ts";
+import { createCheck } from "../fx/check.ts";
+import { createRewards } from "../fx/rewards.ts";
+import { dogSurprise } from "../fx/dog-host.ts";
+
+/** Combo and surprise state for this session. */
+const rewards = createRewards();
+
+/** Tasks that just earned their reward: the jar plays the pebble sound only for these. */
+export const freshRewards = new Set<string>();
 
 /** Redraws the list that owns a row, then focuses `focus` (a CSS selector) if given. */
 type Redraw = (focus?: string) => void;
@@ -28,12 +38,31 @@ export interface RowOptions {
   redraw: Redraw;
 }
 
+/** Fired on document when completing a task clears the Today list (the jar wobbles). */
+export const TODAY_CLEARED = "nook:today-cleared";
+
+/** Small toggle that marks a task as big (hold to complete, weightier reward). */
+function bigToggle(t: Task, commit: (focus?: string) => void): HTMLElement {
+  return h(
+    "button",
+    {
+      class: t.big ? "icon-btn big-toggle on" : "icon-btn big-toggle",
+      "aria-pressed": String(t.big),
+      "aria-label": t.big ? `"${t.text}" is a big task (click to make it normal)` : `Mark "${t.text}" as a big task`,
+      title: t.big ? "Big task: hold the checkbox to complete (click to make it normal)" : "Mark as a big task",
+      onclick: () => {
+        setBig(data, t.id, !t.big);
+        commit(sel(t.id, ".big-toggle"));
+      },
+    },
+    icon("stone"),
+  );
+}
+
 const sel = (taskId: string, part: string) => `[data-task="${taskId}"] ${part}`;
 
-/** Asks, then deletes. Focus goes to the add field afterwards, or back to the button if cancelled. */
-async function confirmDelete(t: Task, commit: (focus?: string) => void) {
-  const ok = await confirmDialog(`Delete "${t.text}"?`, "Delete", true);
-  if (!ok) return document.querySelector<HTMLElement>(sel(t.id, ".delete"))?.focus();
+/** Deletes straight away (no confirmation for tasks); focus goes to the add field. */
+function removeTask(t: Task, commit: (focus?: string) => void) {
   deleteTask(data, t.id);
   commit(".task-add input");
 }
@@ -45,33 +74,35 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
     redraw(focus);
   };
 
-  const check = h(
-    "button",
-    {
-      class: "check",
-      role: "checkbox",
-      "aria-checked": String(t.done),
-      "aria-label": t.done ? `Mark "${t.text}" as not done` : `Complete "${t.text}"`,
-      onclick: () => {
-        if (t.done) {
-          reopenTask(data, t.id);
-          return commit(sel(t.id, ".check"));
-        }
-        const { todayCleared } = completeTask(data, t.id);
-        save();
-        // Show it ticked straight away, celebrate, then let the row slide to Done.
-        check.setAttribute("aria-checked", "true");
-        li.classList.add("done", "just-done");
-        fx.taskCompleted(check);
-        if (todayCleared) fx.todayCleared();
+  const check = createCheck({
+    label: t.text,
+    big: t.big,
+    checked: t.done,
+    onToggle: () => {
+      if (t.done) {
+        reopenTask(data, t.id);
+        return commit(sel(t.id, ".check"));
+      }
+      const { todayCleared, rewarded } = completeTask(data, t.id);
+      save();
+      // Re-ticking the same day earns nothing: no sound, no combo step, no surprise roll.
+      const r = rewarded ? rewards.taskDone() : { step: 0, surprise: null };
+      if (rewarded) freshRewards.add(t.id);
+      // Show it ticked straight away, celebrate, then let the row slide to Done.
+      check.setAttribute("aria-checked", "true");
+      li.classList.add("done", "just-done");
+      fx.taskCompleted(check, { big: t.big, step: r.step, rewarded });
+      if (r.surprise) void dogSurprise(r.surprise);
+      if (todayCleared) {
+        fx.todayCleared();
+        document.dispatchEvent(new Event(TODAY_CLEARED));
+      }
         // Keep keyboard focus on the list: move it to the neighbouring task afterwards.
         const neighbour = (li.nextElementSibling ?? li.previousElementSibling) as HTMLElement | null;
         const focus = neighbour?.dataset.task ? sel(neighbour.dataset.task, ".check") : ".task-add input";
-        fx.leaveRow(li, () => redraw(document.activeElement === check ? focus : undefined));
-      },
+      fx.leaveRow(li, () => redraw(document.activeElement === check ? focus : undefined));
     },
-    icon("check"),
-  );
+  });
 
   const text = h("button", { class: "task-text", title: "Click to edit" }, t.text);
   text.addEventListener("click", () => startEdit());
@@ -99,6 +130,7 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
   };
 
   const extras: HTMLElement[] = [];
+  if (!t.done) extras.push(bigToggle(t, commit));
   if (mode === "project") {
     if (!t.done) {
       extras.push(
@@ -125,7 +157,7 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
           class: "icon-btn delete",
           "aria-label": `Delete "${t.text}"`,
           title: "Delete",
-          onclick: () => void confirmDelete(t, commit),
+          onclick: () => removeTask(t, commit),
         },
         icon("close"),
       ),
@@ -172,7 +204,7 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
           class: "icon-btn delete",
           "aria-label": `Delete "${t.text}"`,
           title: "Delete",
-          onclick: () => void confirmDelete(t, commit),
+          onclick: () => removeTask(t, commit),
         },
         icon("close"),
       ),

@@ -16,7 +16,7 @@ export const EV = {
   quit: "nook://quit",
 } as const;
 
-import type { FxSettings } from "./sound.ts";
+import type { FxSettings } from "./fx/sounds.ts";
 import type { Theme } from "./model.ts";
 
 export interface ProjectsPayload {

@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { EV, type ProjectsPayload } from "./bridge.ts";
-import type { FxSettings } from "./sound.ts";
+import type { FxSettings } from "./fx/sounds.ts";
 import { activeProjects, type AppData, emptyData, localDate, parseData, pruneLooseDone } from "./model.ts";
 
 export type LoadResult =

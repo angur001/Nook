@@ -38,7 +38,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - The latest checkpoint can be edited, to fix typos.
 
 ### 4.3 Tasks
-- Add (type and press Enter), edit, complete, undo, delete (asks for confirmation), reorder.
+- Add (type and press Enter), edit, complete, undo, delete (no confirmation), reorder.
 - A task belongs to one project, or to none (a loose task, see Today).
 - Completed tasks move to a collapsed "Done" section.
 
@@ -73,7 +73,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 
 **The dog:** a small sleeping dog sits at the bottom of the main window (`src/dog.ts`). Clicking it wakes it briefly (only when animations are allowed). It never covers content, never takes keyboard focus, holds still when Nook is not the active window or after 20 s without input, and can be hidden in Settings.
 
-**Rewards** (the part that should feel exciting):
+**Rewards** (the part that should feel exciting). `gamify-spec.md` extends these (combo sounds, dog surprises, big tasks, Today's jar) and wins where the two differ:
 
 | Event | Animation | Sound |
 |---|---|---|
@@ -83,7 +83,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 
 - Vary the pitch and particle pattern slightly so it does not get repetitive.
 - Animations never block input. Task and checkpoint effects last under 1 s, the daily one under 2.5 s.
-- Settings: sound on/off, volume, animations on/off. Respect the system "reduce motion" preference.
+- Settings: sound on/off, volume, animations on/off, dog surprises on/off, show dog on/off. Respect the system "reduce motion" preference.
 - Make sounds with the Web Audio API (no audio files or audio libraries).
 
 ## 6. Technical choices

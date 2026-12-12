@@ -1,8 +1,8 @@
 // Reward animations. Everything runs on short-lived elements in a layer that ignores the
 // pointer, so input is never blocked, and each element removes itself when done.
-import { h, toast } from "./dom.ts";
-import { fxSettings, playChime, playMelody, playPop } from "./sound.ts";
-import { isDark } from "./theme.ts";
+import { h, toast } from "../dom.ts";
+import { fxSettings, sounds } from "./sounds.ts";
+import { isDark } from "../theme.ts";
 
 // Lighter pieces in the dark theme so they stay visible on cocoa.
 const COLORS = ["#A85A3C", "#8FA583", "#E3B566", "#D4A0A0", "#C97F5E"];
@@ -87,9 +87,20 @@ function center(el: Element): { x: number; y: number } {
 
 // ---------- Task completed ----------
 
-/** Checkbox bounce, a few warm confetti pieces, and a wooden pop. Under 1 s. */
-export function taskCompleted(check: HTMLElement) {
-  playPop();
+export interface Completion {
+  big: boolean;
+  /** Combo step 0..7 (higher note). */
+  step: number;
+  /** False when the task was already rewarded today: no sound then (no farming). */
+  rewarded: boolean;
+}
+
+/** Checkbox bounce, warm confetti (more for a big task), and a combo pop or thud. Under 1 s. */
+export function taskCompleted(check: HTMLElement, c: Completion) {
+  if (c.rewarded) {
+    if (c.big) sounds.thud(c.step);
+    else sounds.pop(c.step);
+  }
   if (!motionOK()) return;
   check.animate(
     [
@@ -102,9 +113,9 @@ export function taskCompleted(check: HTMLElement) {
   );
   const { x, y } = center(check);
   burst(x, y, {
-    count: Math.round(rand(6, 10)),
+    count: Math.round(c.big ? rand(14, 18) : rand(6, 10)),
     shapes: pick([["dot", "strip"], ["dot", "strip", "leaf"], ["dot", "dot", "strip"]] as const),
-    power: [26, 58],
+    power: c.big ? [40, 84] : [26, 58],
     angle: pick([[-80, 80], [-60, 100], [-100, 60]] as const) as [number, number],
     duration: [550, 850],
     gravity: 26,
@@ -134,7 +145,7 @@ export function leaveRow(row: HTMLElement, done: () => void) {
 
 /** Gentle pulse on the card, a small leaf or sparkle, and a two-note chime. Under 1 s. */
 export function checkpointSaved(card: HTMLElement | null, withSound = true) {
-  if (withSound) playChime();
+  if (withSound) sounds.checkpoint();
   if (!card) return;
   if (!motionOK()) {
     toast("Checkpoint saved");
@@ -172,7 +183,7 @@ const MESSAGES = [
 
 /** Bigger, short celebration with a warm message and a rising melody. Under 2.5 s. */
 export function todayCleared() {
-  playMelody();
+  sounds.allDone();
   const message = pick(MESSAGES);
   if (!motionOK()) {
     toast(message);

@@ -49,6 +49,9 @@
   --strike: rgba(110, 90, 80, 0.5);
   --backdrop: rgba(62, 47, 40, 0.25);
   --banner-shadow: rgba(62, 47, 40, 0.18);
+  --jar: #b9a58f;
+  --jar-glass: rgba(255, 255, 255, 0.2);
+  --jar-shine: rgba(255, 255, 255, 0.85);
   color-scheme: light;
 }
 
@@ -91,6 +94,9 @@
   --strike: rgba(187, 169, 154, 0.55);
   --backdrop: rgba(12, 8, 6, 0.6);
   --banner-shadow: rgba(0, 0, 0, 0.45);
+  --jar: #9c877a;
+  --jar-glass: rgba(255, 251, 245, 0.07);
+  --jar-shine: rgba(255, 251, 245, 0.35);
   color-scheme: dark;
 }
 
@@ -697,6 +703,50 @@ code {
   border-color: var(--sage);
 }
 
+/* Big tasks: honey border; holding fills the box before it ticks (fx/check.ts, HOLD_MS). */
+.check {
+  position: relative;
+  overflow: hidden;
+}
+
+.check::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sage-dark);
+  transform: scale(0);
+}
+
+.check.holding::before {
+  transform: scale(1);
+  transition: transform 600ms linear;
+}
+
+.check .icon {
+  position: relative;
+}
+
+.check.big {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--honey);
+}
+
+.big-toggle {
+  opacity: 0;
+}
+
+.task:hover .big-toggle,
+.task:focus-within .big-toggle,
+.big-toggle.on {
+  opacity: 1;
+}
+
+.big-toggle.on {
+  color: var(--honey-text);
+  background: var(--honey-soft);
+}
+
 .check[aria-checked="true"] {
   background: var(--sage-dark);
   border-color: var(--sage-dark);
@@ -828,6 +878,40 @@ code {
 
 /* ---------- Today ---------- */
 
+.today-body {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.today-body > .card {
+  flex: 1;
+  min-width: 0;
+}
+
+.today-jar {
+  flex: none;
+  width: 110px;
+  padding-top: 8px;
+}
+
+/* The jar takes its colours from the theme. */
+.jar {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: var(--jar);
+  transform-origin: 50% 100%;
+}
+
+.jar-glass {
+  fill: var(--jar-glass);
+}
+
+.jar-shine {
+  stroke: var(--jar-shine);
+}
+
 .today-head {
   display: flex;
   align-items: baseline;
@@ -862,11 +946,12 @@ body {
   display: none;
 }
 
-/* The sleeping loop is played by dog-idle.ts from a slow timer: switch off dog.ts's endless CSS
-   loops. The wake-up (.awake) still uses its CSS animations. */
-#dog .nook-dog:not(.awake) .body,
-#dog .nook-dog:not(.awake) .head,
-#dog .nook-dog:not(.awake) .z {
+/* The sleeping loop is played by fx/dog-host.ts from a slow timer: switch off dog.ts's endless CSS
+   loops. Wake-up, spin and leaf keep their CSS animations (excluding them here matters: the
+   leaf ends on its head animation, so blocking it would leave the dog stuck). */
+#dog .nook-dog:not(.awake, .spin, .leaf) .body,
+#dog .nook-dog:not(.awake, .spin, .leaf) .head,
+#dog .nook-dog:not(.awake, .spin, .leaf) .z {
   animation: none;
 }
 

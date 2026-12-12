@@ -7,7 +7,7 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { EV, type CaptureAdd, type CaptureResult, type ProjectsPayload } from "./bridge.ts";
 import { autoGrow, h } from "./dom.ts";
 import { icon } from "./icons.ts";
-import { configureFx, playChime } from "./sound.ts";
+import { configureFx, sounds } from "./fx/sounds.ts";
 import { applyTheme } from "./theme.ts";
 
 type Mode = "checkpoint" | "task";
@@ -217,7 +217,7 @@ async function submit() {
   // Saved: clear only the fields that were sent.
   if (req.kind === "checkpoint") {
     draft.where = draft.next = "";
-    playChime(); // Keeps playing after the window hides.
+    sounds.checkpoint(); // Keeps playing after the window hides.
   } else draft.task = "";
   storeDraft();
   populate();

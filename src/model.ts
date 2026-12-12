@@ -1,7 +1,8 @@
 ﻿// Nook data model. Pure functions only (no DOM, no Tauri) so they can be unit tested.
 // Functions mutate the AppData they are given; the caller persists afterwards.
 
-export const SCHEMA_VERSION = 1;
+/** 2: tasks gained `big` and `rewardedOn` (rewards update). parseData migrates 1 → 2. */
+export const SCHEMA_VERSION = 2;
 
 /** Soft project colours. The first four are the app accents. */
 export const PROJECT_COLORS = [
@@ -44,6 +45,10 @@ export interface Task {
   doneAt: number | null;
   today: boolean;
   createdAt: number;
+  /** Big tasks are completed by holding the checkbox, and get a weightier reward. */
+  big: boolean;
+  /** Local date (YYYY-MM-DD) the task last earned its sound and surprise roll: once a day. */
+  rewardedOn: string | null;
 }
 
 export interface Settings {
@@ -59,6 +64,8 @@ export interface Settings {
   theme: Theme;
   /** The sleeping dog at the bottom of the main window. */
   showDog: boolean;
+  /** The dog sometimes does a trick when a task is completed. */
+  surprisesOn: boolean;
 }
 
 export type Theme = "system" | "light" | "dark";
@@ -93,6 +100,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastProjectId: null,
   theme: "system",
   showDog: true,
+  surprisesOn: true,
 };
 
 export function emptyData(): AppData {
@@ -137,7 +145,12 @@ export function parseData(json: string | null): AppData {
       archived: !!p.archived,
       checkpoints: Array.isArray(p.checkpoints) ? p.checkpoints : [],
     })),
-    tasks: Array.isArray(raw.tasks) ? raw.tasks : [],
+    // Format 1 had no big / rewardedOn: fill them in (the next save writes format 2).
+    tasks: (Array.isArray(raw.tasks) ? raw.tasks : []).map((t) => ({
+      ...t,
+      big: t.big === true,
+      rewardedOn: typeof t.rewardedOn === "string" ? t.rewardedOn : null,
+    })),
     settings,
     celebratedOn: typeof raw.celebratedOn === "string" ? raw.celebratedOn : null,
     remindedOn: typeof raw.remindedOn === "string" ? raw.remindedOn : null,
@@ -322,6 +335,8 @@ export function addTask(data: AppData, projectId: string | null, text: string, n
     doneAt: null,
     today: today || projectId === null,
     createdAt: now,
+    big: false,
+    rewardedOn: null,
   };
   data.tasks.push(task);
   touchProject(data, projectId, now);
@@ -339,9 +354,17 @@ export function editTask(data: AppData, id: string, text: string, now = Date.now
  * Completes a task. 	odayCleared is true when this finished the last open task in Today,
  * the first time that happens on this day (so the big celebration plays at most once a day).
  */
-export function completeTask(data: AppData, id: string, now = Date.now()): { todayCleared: boolean } {
+/**
+ * Completes a task. `rewarded` is true the first time the task is completed on a given day:
+ * only then does it earn its sound and surprise roll (re-ticking earns nothing new).
+ */
+export function completeTask(
+  data: AppData,
+  id: string,
+  now = Date.now(),
+): { todayCleared: boolean; rewarded: boolean } {
   const t = findTask(data, id);
-  if (!t || t.done) return { todayCleared: false };
+  if (!t || t.done) return { todayCleared: false, rewarded: false };
   const wasInToday = todayTasks(data, now).includes(t);
   t.done = true;
   t.doneAt = now;
@@ -349,7 +372,9 @@ export function completeTask(data: AppData, id: string, now = Date.now()): { tod
   const today = localDate(now);
   const todayCleared = wasInToday && todayOpenCount(data, now) === 0 && data.celebratedOn !== today;
   if (todayCleared) data.celebratedOn = today;
-  return { todayCleared };
+  const rewarded = t.rewardedOn !== today;
+  t.rewardedOn = today;
+  return { todayCleared, rewarded };
 }
 
 /** Undoes a completion. A task finished on an earlier day does not jump back into Today. */
@@ -413,6 +438,20 @@ export function pruneLooseDone(data: AppData, now = Date.now()): boolean {
   const before = data.tasks.length;
   data.tasks = data.tasks.filter((t) => !(t.projectId === null && t.done && (t.doneAt ?? 0) < dayStart));
   return data.tasks.length !== before;
+}
+
+export function setBig(data: AppData, id: string, big: boolean): void {
+  const t = findTask(data, id);
+  if (t) t.big = big;
+}
+
+/** Today's jar: one pebble per task completed today (any project), oldest first. Empty after midnight. */
+export function jarPebbles(data: AppData, now = Date.now()): { id: string; big: boolean }[] {
+  const dayStart = startOfDay(now);
+  return data.tasks
+    .filter((t) => t.done && (t.doneAt ?? 0) >= dayStart && (t.doneAt ?? 0) <= now)
+    .sort((a, b) => (a.doneAt ?? 0) - (b.doneAt ?? 0))
+    .map((t) => ({ id: t.id, big: t.big }));
 }
 
 export function todayOpenCount(data: AppData, now = Date.now()): number {

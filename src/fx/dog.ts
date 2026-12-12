@@ -1,4 +1,4 @@
-// Nook dog: sleeps, wakes abruptly on click, goes back to sleep. No dependencies.
+// Nook dog: sleeps, wakes on click, and has two surprises (spin, leaf). No dependencies.
 const CSS = `.nook-dog{overflow:visible}
 .nook-dog .body{transform-origin:52px 88px;animation:nd-breathe 3.5s ease-in-out infinite}
 .nook-dog .head{transform-origin:80px 74px;animation:nd-nod 3.5s ease-in-out infinite}
@@ -29,21 +29,37 @@ const CSS = `.nook-dog{overflow:visible}
 @keyframes nd-open{0%,71%{opacity:1}72%,76%{opacity:0}77%,80%{opacity:1}81%,100%{opacity:0}}
 @keyframes nd-closed{0%,71%{opacity:0}72%,76%{opacity:1}77%,80%{opacity:0}81%,100%{opacity:1}}
 @keyframes nd-bang{0%{opacity:0;transform:scale(.2)}8%{opacity:1;transform:scale(1.3)}14%,28%{opacity:1;transform:scale(1)}36%,100%{opacity:0;transform:scale(1)}}
+.nook-dog .all{transform-origin:60px 80px}
+.nook-dog .leafy{opacity:0}
+.nook-dog.spin .all{animation:nd-spin 1.4s ease-in-out}
+.nook-dog.spin .z,.nook-dog.leaf .z{animation:none;opacity:0}
+.nook-dog.leaf .head{animation:nd-lhead 2.6s ease-in-out}
+.nook-dog.leaf .neck{animation:nd-neck 2.6s ease-in-out}
+.nook-dog.leaf .tail{animation:nd-wag .35s ease-in-out 6 alternate}
+.nook-dog.leaf .open{animation:nd-open 2.6s linear}
+.nook-dog.leaf .closed{animation:nd-closed 2.6s linear}
+.nook-dog.leaf .leafy{animation:nd-leaf 2.6s ease-out}
+@keyframes nd-spin{0%,100%{transform:none}15%{transform:translateY(-14px)}35%{transform:translateY(-18px) scaleX(-1)}55%{transform:translateY(-18px) scaleX(1)}72%{transform:translateY(-12px) scaleX(-1)}86%{transform:none}93%{transform:scale(1.05,.94)}}
+@keyframes nd-lhead{0%,100%{transform:none}14%{transform:translateY(-27px)}22%,72%{transform:translateY(-24px) rotate(-5deg)}90%{transform:translateY(2px)}}
+@keyframes nd-wag{to{transform:rotate(-16deg)}}
+@keyframes nd-leaf{0%,8%{opacity:0}18%,74%{opacity:1}86%,100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.nook-dog *{animation:none!important}}
 .nook-dog-button{background:none;border:0;padding:0;cursor:pointer;width:150px;line-height:0}
 .nook-dog-button svg{width:100%;height:auto}
 .nook-dog-paused *{animation-play-state:paused!important}`;
 
 const SVG = `<svg class="nook-dog" viewBox="0 0 120 90" role="img" aria-label="Sleeping dog">
+<g class="all">
 <g class="body"><ellipse cx="52" cy="66" rx="40" ry="22" fill="#C98B5B"/></g>
 <path class="tail" d="M18 70Q22 90 60 84" fill="none" stroke="#8A5A3B" stroke-width="9" stroke-linecap="round"/>
 <ellipse class="neck" cx="73" cy="56" rx="12" ry="22" fill="#C98B5B"/>
 <g class="head"><circle cx="80" cy="66" r="18" fill="#C98B5B"/><ellipse cx="95" cy="71" rx="12" ry="8" fill="#F6E3C8"/><ellipse cx="105" cy="68" rx="4" ry="3" fill="#3E2F28"/>
 <path class="closed" d="M82 63q4 4 8 0" fill="none" stroke="#3E2F28" stroke-width="2" stroke-linecap="round"/>
 <g class="open"><circle cx="86" cy="61" r="4.2" fill="#3E2F28"/><circle cx="87.4" cy="59.6" r="1.3" fill="#FFFBF5"/></g>
-<g class="ear"><ellipse cx="69" cy="66" rx="8" ry="15" transform="rotate(20 69 66)" fill="#8A5A3B"/></g></g>
+<g class="ear"><ellipse cx="69" cy="66" rx="8" ry="15" transform="rotate(20 69 66)" fill="#8A5A3B"/></g><g class="leafy"><path d="M100 76q14 -4 20 8q-14 6 -20 -8z" fill="#8FA583"/><path d="M100 76l16 7" stroke="#5F7355" stroke-width="1.2" fill="none"/></g></g>
 <g fill="#9C877A" font-family="system-ui,sans-serif" font-weight="800"><text class="z" x="96" y="38" font-size="14">z</text><text class="z z2" x="108" y="24" font-size="11">z</text></g>
 <g class="bang" fill="#C4704F"><rect x="108" y="6" width="5" height="14" rx="2.5"/><circle cx="110.5" cy="26" r="3"/></g>
+</g>
 </svg>`;
 
 export function mountDog(parent: HTMLElement, animationsOn: () => boolean = () => true) {
@@ -59,14 +75,19 @@ export function mountDog(parent: HTMLElement, animationsOn: () => boolean = () =
   parent.append(button);
 
   const dog = button.querySelector("svg")!;
-  button.addEventListener("click", () => {
-    if (animationsOn()) dog.classList.add("awake"); // ignored while already awake
-  });
+  const ends: Record<string, string> = { "nd-head": "awake", "nd-spin": "spin", "nd-lhead": "leaf" };
+  const play = (name: "awake" | "spin" | "leaf") => {
+    const busy = Object.values(ends).some((c) => dog.classList.contains(c));
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (animationsOn() && !busy && !still) dog.classList.add(name);
+  };
+  button.addEventListener("click", () => play("awake"));
   dog.addEventListener("animationend", (e) => {
-    if (e.animationName === "nd-head") dog.classList.remove("awake");
+    const name = ends[e.animationName];
+    if (name) dog.classList.remove(name);
   });
   document.addEventListener("visibilitychange", () => {
     button.classList.toggle("nook-dog-paused", document.hidden);
   });
-  return button;
+  return { element: button, spin: () => play("spin"), leaf: () => play("leaf") };
 }

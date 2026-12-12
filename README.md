@@ -63,7 +63,7 @@ On **GNOME** (default Fedora, Debian and others) there's no tray unless the **"A
 - **Checkpoint:** inside a project, write *Where I am* and *Next step*, then press **Ctrl+Enter**. Old checkpoints are kept in the History.
 - **Tasks:** type and press Enter. Click the **sun** next to a task to add it to **Today**.
 - **Today:** every task you picked for today, from all your projects. You can also add a task straight from Today: pick a project in the list next to the field, or leave it on **No project** for things like "call the bank". It stays in Today until you tick it off or delete it.
-- **Deleting:** the × next to a task (in a project or in Today), or **Delete…** at the top of a project page. Nook always asks first. To put a project away without losing it, use **Archive** instead. In Today, clicking the **sun** takes a task out of Today but keeps it in its project.
+- **Deleting:** the × next to a task (in a project or in Today) deletes it right away. **Delete…** at the top of a project page asks first. To put a project away without losing it, use **Archive** instead. In Today, clicking the **sun** takes a task out of Today but keeps it in its project.
 
 ### Quick note from anywhere
 
@@ -103,6 +103,14 @@ Off until you turn it on in Settings. You choose the time and get one notificati
 ### Light and dark
 
 Nook follows your computer's light or dark mode. To always use one, go to **Settings → Appearance**. On some Linux desktops the automatic choice may stay light; pick **Dark** there instead.
+
+### Rewards
+
+- Finishing tasks close together plays a rising note each time. Take a longer break and it starts again from the bottom.
+- **Big tasks:** click the little stone next to a task to mark it as big. You then hold its checkbox for a moment (mouse, Space or Enter) to complete it, and it gets a bigger celebration.
+- **Today's jar:** every task you finish today drops a pebble into the jar on the Today page. It empties at midnight.
+- Now and then the dog does a little trick when you finish a task. Turn this off with **Dog surprises** in Settings.
+- Ticking the same task again on the same day doesn't replay the sound.
 
 ### The dog
 

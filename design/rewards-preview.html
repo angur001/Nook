@@ -1,0 +1,351 @@
+<!doctype html><meta charset="utf-8"><title>Nook rewards preview</title><body style="margin:0;background:#231B18;color:#F3E6D6;font-family:system-ui;padding:32px"><h2>Tick the tasks (sound on)</h2><div style="display:flex;flex-wrap:wrap;gap:48px;align-items:flex-end"><div id="tasks" style="min-width:280px"></div><div id="jar" style="width:180px"></div><div id="dog"></div></div><p style="display:flex;gap:8px;flex-wrap:wrap"><button id="spin" style="font:inherit;min-height:40px;border-radius:20px;border:0;padding:0 16px;background:#3D302A;color:#F3E6D6;cursor:pointer">Dog spin</button><button id="leaf" style="font:inherit;min-height:40px;border-radius:20px;border:0;padding:0 16px;background:#3D302A;color:#F3E6D6;cursor:pointer">Dog leaf</button><button id="chk" style="font:inherit;min-height:40px;border-radius:20px;border:0;padding:0 16px;background:#3D302A;color:#F3E6D6;cursor:pointer">Checkpoint sound</button><button id="all" style="font:inherit;min-height:40px;border-radius:20px;border:0;padding:0 16px;background:#3D302A;color:#F3E6D6;cursor:pointer">All done</button><button id="reset" style="font:inherit;min-height:40px;border-radius:20px;border:0;padding:0 16px;background:#3D302A;color:#F3E6D6;cursor:pointer">Reset</button></p><script>(() => {
+  // dog.ts
+  var CSS = `.nook-dog{overflow:visible}
+.nook-dog .body{transform-origin:52px 88px;animation:nd-breathe 3.5s ease-in-out infinite}
+.nook-dog .head{transform-origin:80px 74px;animation:nd-nod 3.5s ease-in-out infinite}
+.nook-dog .z{animation:nd-z 3.5s ease-in-out infinite}
+.nook-dog .z2{animation-delay:1.2s}
+.nook-dog .open,.nook-dog .bang,.nook-dog .neck{opacity:0}
+.nook-dog .neck{transform-origin:72px 72px}
+.nook-dog .ear{transform-origin:69px 56px}
+.nook-dog .tail{transform-origin:18px 70px}
+.nook-dog .bang{transform-origin:110px 24px}
+.nook-dog.awake .body{animation:nd-jolt 2.8s ease-in-out}
+.nook-dog.awake .head{animation:nd-head 2.8s ease-in-out}
+.nook-dog.awake .neck{animation:nd-neck 2.8s ease-in-out}
+.nook-dog.awake .ear{animation:nd-ear 2.8s ease-in-out}
+.nook-dog.awake .tail{animation:nd-tail 2.8s ease-in-out}
+.nook-dog.awake .open{animation:nd-open 2.8s linear}
+.nook-dog.awake .closed{animation:nd-closed 2.8s linear}
+.nook-dog.awake .bang{animation:nd-bang 2.8s ease-out}
+.nook-dog.awake .z{animation:none;opacity:0}
+@keyframes nd-breathe{50%{transform:scale(1.02,1.05)}}
+@keyframes nd-nod{50%{transform:translateY(-1.2px)}}
+@keyframes nd-z{0%{opacity:0;transform:translate(-4px,6px)}40%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
+@keyframes nd-jolt{0%,100%{transform:none}5%{transform:translateY(-7px) scale(.97,1.08)}11%{transform:translateY(0) scale(1.05,.95)}16%{transform:none}}
+@keyframes nd-head{0%{transform:none}6%{transform:translateY(-30px)}10%{transform:translateY(-22px)}14%,28%{transform:translateY(-25px)}36%,46%{transform:translate(-5px,-25px) rotate(-10deg)}54%,62%{transform:translate(3px,-25px) rotate(9deg)}72%{transform:translateY(-20px) rotate(4deg)}90%{transform:translateY(2px)}100%{transform:none}}
+@keyframes nd-neck{0%{opacity:0;transform:scaleY(0)}6%{opacity:1;transform:scaleY(1.15)}14%,72%{opacity:1;transform:scaleY(1)}90%{opacity:1;transform:scaleY(.15)}100%{opacity:0;transform:scaleY(0)}}
+@keyframes nd-ear{0%,100%{transform:none}6%{transform:rotate(55deg)}12%{transform:rotate(-8deg)}18%,62%{transform:rotate(18deg)}85%{transform:none}}
+@keyframes nd-tail{0%,100%{transform:none}8%{transform:rotate(-28deg)}16%,62%{transform:rotate(-8deg)}85%{transform:none}}
+@keyframes nd-open{0%,71%{opacity:1}72%,76%{opacity:0}77%,80%{opacity:1}81%,100%{opacity:0}}
+@keyframes nd-closed{0%,71%{opacity:0}72%,76%{opacity:1}77%,80%{opacity:0}81%,100%{opacity:1}}
+@keyframes nd-bang{0%{opacity:0;transform:scale(.2)}8%{opacity:1;transform:scale(1.3)}14%,28%{opacity:1;transform:scale(1)}36%,100%{opacity:0;transform:scale(1)}}
+.nook-dog .all{transform-origin:60px 80px}
+.nook-dog .leafy{opacity:0}
+.nook-dog.spin .all{animation:nd-spin 1.4s ease-in-out}
+.nook-dog.spin .z,.nook-dog.leaf .z{animation:none;opacity:0}
+.nook-dog.leaf .head{animation:nd-lhead 2.6s ease-in-out}
+.nook-dog.leaf .neck{animation:nd-neck 2.6s ease-in-out}
+.nook-dog.leaf .tail{animation:nd-wag .35s ease-in-out 6 alternate}
+.nook-dog.leaf .open{animation:nd-open 2.6s linear}
+.nook-dog.leaf .closed{animation:nd-closed 2.6s linear}
+.nook-dog.leaf .leafy{animation:nd-leaf 2.6s ease-out}
+@keyframes nd-spin{0%,100%{transform:none}15%{transform:translateY(-14px)}35%{transform:translateY(-18px) scaleX(-1)}55%{transform:translateY(-18px) scaleX(1)}72%{transform:translateY(-12px) scaleX(-1)}86%{transform:none}93%{transform:scale(1.05,.94)}}
+@keyframes nd-lhead{0%,100%{transform:none}14%{transform:translateY(-27px)}22%,72%{transform:translateY(-24px) rotate(-5deg)}90%{transform:translateY(2px)}}
+@keyframes nd-wag{to{transform:rotate(-16deg)}}
+@keyframes nd-leaf{0%,8%{opacity:0}18%,74%{opacity:1}86%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.nook-dog *{animation:none!important}}
+.nook-dog-button{background:none;border:0;padding:0;cursor:pointer;width:150px;line-height:0}
+.nook-dog-button svg{width:100%;height:auto}
+.nook-dog-paused *{animation-play-state:paused!important}`;
+  var SVG = `<svg class="nook-dog" viewBox="0 0 120 90" role="img" aria-label="Sleeping dog">
+<g class="all">
+<g class="body"><ellipse cx="52" cy="66" rx="40" ry="22" fill="#C98B5B"/></g>
+<path class="tail" d="M18 70Q22 90 60 84" fill="none" stroke="#8A5A3B" stroke-width="9" stroke-linecap="round"/>
+<ellipse class="neck" cx="73" cy="56" rx="12" ry="22" fill="#C98B5B"/>
+<g class="head"><circle cx="80" cy="66" r="18" fill="#C98B5B"/><ellipse cx="95" cy="71" rx="12" ry="8" fill="#F6E3C8"/><ellipse cx="105" cy="68" rx="4" ry="3" fill="#3E2F28"/>
+<path class="closed" d="M82 63q4 4 8 0" fill="none" stroke="#3E2F28" stroke-width="2" stroke-linecap="round"/>
+<g class="open"><circle cx="86" cy="61" r="4.2" fill="#3E2F28"/><circle cx="87.4" cy="59.6" r="1.3" fill="#FFFBF5"/></g>
+<g class="ear"><ellipse cx="69" cy="66" rx="8" ry="15" transform="rotate(20 69 66)" fill="#8A5A3B"/></g><g class="leafy"><path d="M100 76q14 -4 20 8q-14 6 -20 -8z" fill="#8FA583"/><path d="M100 76l16 7" stroke="#5F7355" stroke-width="1.2" fill="none"/></g></g>
+<g fill="#9C877A" font-family="system-ui,sans-serif" font-weight="800"><text class="z" x="96" y="38" font-size="14">z</text><text class="z z2" x="108" y="24" font-size="11">z</text></g>
+<g class="bang" fill="#C4704F"><rect x="108" y="6" width="5" height="14" rx="2.5"/><circle cx="110.5" cy="26" r="3"/></g>
+</g>
+</svg>`;
+  function mountDog(parent, animationsOn = () => true) {
+    const style = document.createElement("style");
+    style.textContent = CSS;
+    document.head.append(style);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "nook-dog-button";
+    button.setAttribute("aria-label", "Wake the dog");
+    button.innerHTML = SVG;
+    parent.append(button);
+    const dog2 = button.querySelector("svg");
+    const ends = { "nd-head": "awake", "nd-spin": "spin", "nd-lhead": "leaf" };
+    const play = (name) => {
+      const busy = Object.values(ends).some((c) => dog2.classList.contains(c));
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (animationsOn() && !busy && !still) dog2.classList.add(name);
+    };
+    button.addEventListener("click", () => play("awake"));
+    dog2.addEventListener("animationend", (e) => {
+      const name = ends[e.animationName];
+      if (name) dog2.classList.remove(name);
+    });
+    document.addEventListener("visibilitychange", () => {
+      button.classList.toggle("nook-dog-paused", document.hidden);
+    });
+    return { element: button, spin: () => play("spin"), leaf: () => play("leaf") };
+  }
+
+  // jar.ts
+  var NS = "http://www.w3.org/2000/svg";
+  var COLORS = ["#C98B5B", "#8FA583", "#E3B566", "#D4A0A0", "#B9A58F"];
+  var CAPACITY = 40;
+  var hash = (s) => [...s].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7);
+  function mountJar(parent, animationsOn = () => true) {
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 120 150");
+    svg.setAttribute("role", "img");
+    svg.style.cssText = "width:100%;height:auto;overflow:visible";
+    svg.innerHTML = `<g class="pebbles"></g>
+<path d="M32 24v10c-12 6-16 14-16 26v68c0 12 8 18 20 18h48c12 0 20-6 20-18V60c0-12-4-20-16-26V24" fill="rgba(255,251,245,0.07)" stroke="#B9A58F" stroke-width="3" stroke-linejoin="round"/>
+<rect x="28" y="16" width="64" height="9" rx="4.5" fill="#B9A58F"/>
+<path d="M26 66v52" stroke="#FFFBF5" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round" fill="none"/>
+<text class="more" x="60" y="46" text-anchor="middle" font-size="12" font-weight="800" fill="#B9A58F"></text>`;
+    parent.append(svg);
+    const layer = svg.querySelector(".pebbles");
+    let shown = /* @__PURE__ */ new Set();
+    function set(pebbles) {
+      layer.replaceChildren();
+      pebbles.slice(0, CAPACITY).forEach((p, i) => {
+        const h = hash(p.id);
+        const row = Math.floor(i / 5);
+        const x = 30 + i % 5 * 15 + (row % 2 ? 2 : -2) + h % 3 - 1;
+        const y = 138 - row * 11.5;
+        const stone = document.createElementNS(NS, "ellipse");
+        stone.setAttribute("cx", String(x));
+        stone.setAttribute("cy", String(y));
+        stone.setAttribute("rx", p.big ? "10" : "8");
+        stone.setAttribute("ry", p.big ? "8.5" : "6.5");
+        stone.setAttribute("fill", COLORS[h % COLORS.length]);
+        layer.append(stone);
+        if (!shown.has(p.id) && animationsOn() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const from = `translateY(${8 - y}px)`;
+          stone.animate(
+            [{ transform: from, easing: "ease-in" }, { transform: "none", offset: 0.75 }, { transform: "translateY(-5px)", offset: 0.88 }, { transform: "none" }],
+            { duration: 420 }
+          );
+        }
+      });
+      shown = new Set(pebbles.map((p) => p.id));
+      svg.querySelector(".more").textContent = pebbles.length > CAPACITY ? `+${pebbles.length - CAPACITY}` : "";
+      svg.setAttribute("aria-label", `Today's jar: ${pebbles.length} pebbles`);
+    }
+    function wobble() {
+      if (!animationsOn() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      svg.style.transformOrigin = "50% 100%";
+      svg.animate([0, -6, 5, -3, 2, 0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: 900 });
+    }
+    return { element: svg, set, wobble };
+  }
+
+  // check.ts
+  var HOLD_MS = 600;
+  var CSS2 = `
+.nook-check{position:relative;width:28px;height:28px;flex:none;border-radius:9px;border:2px solid #A8948A;background:transparent;padding:0;cursor:pointer;color:#23301C;font:800 16px system-ui;touch-action:none}
+.nook-check.big{border-color:#E3B566;border-width:3px}
+.nook-check::before{content:"";position:absolute;inset:0;border-radius:6px;background:#8FA583;transform:scale(0)}
+.nook-check.holding::before{transform:scale(1);transition:transform ${HOLD_MS}ms linear}
+.nook-check span{position:relative}
+.nook-check[aria-checked="true"]{background:#8FA583;border-color:#8FA583}`;
+  function createCheck({ label, big = false, checked = false, animationsOn = () => true, onChange }) {
+    if (!document.getElementById("nook-check-css")) {
+      const style = Object.assign(document.createElement("style"), { id: "nook-check-css", textContent: CSS2 });
+      document.head.append(style);
+    }
+    const box = document.createElement("button");
+    box.type = "button";
+    box.className = big ? "nook-check big" : "nook-check";
+    box.setAttribute("role", "checkbox");
+    box.setAttribute("aria-label", big ? `${label} (big task, hold to complete)` : label);
+    const mark = document.createElement("span");
+    box.append(mark);
+    let timer;
+    let justHeld = false;
+    const render = () => {
+      box.setAttribute("aria-checked", String(checked));
+      mark.textContent = checked ? "\u2713" : "";
+    };
+    const toggle = () => {
+      checked = !checked;
+      render();
+      if (checked && animationsOn() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) burst(box, big);
+      onChange(checked);
+    };
+    const cancel = () => {
+      window.clearTimeout(timer);
+      timer = void 0;
+      box.classList.remove("holding");
+    };
+    const start = () => {
+      justHeld = false;
+      if (!big || checked || timer !== void 0) return;
+      box.classList.add("holding");
+      timer = window.setTimeout(() => {
+        cancel();
+        justHeld = true;
+        toggle();
+      }, HOLD_MS);
+    };
+    const isKey = (e) => e.key === " " || e.key === "Enter";
+    box.addEventListener("pointerdown", (e) => e.button === 0 && start());
+    box.addEventListener("keydown", (e) => {
+      if (!big || !isKey(e)) return;
+      if (!checked) e.preventDefault();
+      if (!e.repeat) start();
+      else e.preventDefault();
+    });
+    for (const type of ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"]) box.addEventListener(type, cancel);
+    box.addEventListener("click", () => {
+      if (justHeld) justHeld = false;
+      else if (!big || checked) toggle();
+    });
+    render();
+    return box;
+  }
+  function burst(from, big) {
+    const r = from.getBoundingClientRect();
+    const count = big ? 16 : 8;
+    for (let i = 0; i < count; i++) {
+      const bit = document.createElement("i");
+      bit.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 3}px;top:${r.top + r.height / 2 - 3}px;width:6px;height:6px;border-radius:2px;pointer-events:none;background:${["#E3B566", "#8FA583", "#D4A0A0", "#C98B5B"][i % 4]}`;
+      document.body.append(bit);
+      const angle = i / count * Math.PI * 2 + Math.random() * 0.5;
+      const d = (big ? 44 : 28) + Math.random() * 14;
+      bit.animate(
+        [{ transform: "none", opacity: 1 }, { transform: `translate(${Math.cos(angle) * d}px, ${Math.sin(angle) * d}px) rotate(160deg)`, opacity: 0 }],
+        { duration: 600, easing: "cubic-bezier(.2,.7,.3,1)" }
+      ).onfinish = () => bit.remove();
+    }
+  }
+
+  // sounds.ts
+  var ctx;
+  var soundSettings = { enabled: true, volume: 0.6 };
+  function tone(freq, delay, length, type = "sine", level = 0.3, slideTo) {
+    if (!soundSettings.enabled || soundSettings.volume <= 0) return;
+    ctx ??= new AudioContext();
+    void ctx.resume();
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + length);
+    gain.gain.setValueAtTime(1e-4, t);
+    gain.gain.exponentialRampToValueAtTime(level * soundSettings.volume, t + 8e-3);
+    gain.gain.exponentialRampToValueAtTime(1e-4, t + length);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + length + 0.02);
+  }
+  var STEPS = [0, 2, 4, 7, 9, 12, 14, 16];
+  var note = (base, semitones) => base * 2 ** (semitones / 12);
+  var sounds = {
+    /** Wooden pop. step 0..7 is the combo level. */
+    pop(step = 0) {
+      const f = note(392, STEPS[Math.min(step, STEPS.length - 1)]);
+      tone(f * 1.6, 0, 0.09, "triangle", 0.35, f);
+      tone(f * 2, 0.02, 0.16, "sine", 0.12);
+    },
+    /** Deeper, weightier pop for a big task. */
+    thud(step = 0) {
+      tone(150, 0, 0.22, "sine", 0.55, 60);
+      sounds.pop(step);
+    },
+    pebble() {
+      const f = 1500 + Math.random() * 400;
+      tone(f, 0.28, 0.05, "triangle", 0.12, f * 0.7);
+    },
+    checkpoint() {
+      tone(523.25, 0, 0.35);
+      tone(783.99, 0.13, 0.5);
+    },
+    surprise() {
+      [1046.5, 1318.5, 1568].forEach((f, i) => tone(f, i * 0.07, 0.25, "sine", 0.14));
+    },
+    allDone() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.12, 0.6, "triangle", 0.22));
+    }
+  };
+
+  // rewards.ts
+  var COMBO_WINDOW_MS = 10 * 60 * 1e3;
+  var SURPRISE_CHANCE = 0.12;
+  var SURPRISE_COOLDOWN = 3;
+  function createRewards(random = Math.random) {
+    let step = 0;
+    let lastDone = -Infinity;
+    let sinceSurprise = SURPRISE_COOLDOWN;
+    const rewarded = /* @__PURE__ */ new Set();
+    return {
+      taskDone(taskId, now = Date.now()) {
+        if (rewarded.has(taskId)) return { step: 0, surprise: null };
+        rewarded.add(taskId);
+        step = now - lastDone <= COMBO_WINDOW_MS ? Math.min(step + 1, 7) : 0;
+        lastDone = now;
+        sinceSurprise += 1;
+        let surprise = null;
+        if (sinceSurprise > SURPRISE_COOLDOWN && random() < SURPRISE_CHANCE) {
+          surprise = random() < 0.5 ? "spin" : "leaf";
+          sinceSurprise = 0;
+        }
+        return { step, surprise };
+      }
+    };
+  }
+
+  // demo.ts
+  var $ = (id) => document.getElementById(id);
+  var jar = mountJar($("jar"));
+  var dog = mountDog($("dog"));
+  var rewards = createRewards();
+  var done = [];
+  jar.set(done);
+  var tasks = ["Check the mail", "Read chapter 1", "Finish the report", "Fix the shortcut", "Redo the exercises", "Submit the assignment"];
+  tasks.forEach((title, i) => {
+    const big = i === 2 || i === 5;
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:12px;align-items:center;min-height:40px";
+    const check = createCheck({
+      label: title,
+      big,
+      onChange(checked) {
+        done = done.filter((p) => p.id !== title);
+        if (checked) done.push({ id: title, big });
+        jar.set(done);
+        if (!checked) return;
+        const { step, surprise } = rewards.taskDone(title);
+        (big ? sounds.thud : sounds.pop)(step);
+        sounds.pebble();
+        if (surprise) {
+          dog[surprise]();
+          sounds.surprise();
+        }
+        if (done.length === tasks.length) setTimeout(() => {
+          sounds.allDone();
+          jar.wobble();
+        }, 450);
+      }
+    });
+    row.append(check, big ? `${title} (big: hold)` : title);
+    $("tasks").append(row);
+  });
+  $("spin").onclick = () => {
+    dog.spin();
+    sounds.surprise();
+  };
+  $("leaf").onclick = () => {
+    dog.leaf();
+    sounds.surprise();
+  };
+  $("chk").onclick = () => sounds.checkpoint();
+  $("all").onclick = () => {
+    sounds.allDone();
+    jar.wobble();
+  };
+  $("reset").onclick = () => location.reload();
+})();
+</script>

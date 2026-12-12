@@ -36,6 +36,8 @@ import {
   shouldRemind,
   shortcutFromKey,
   pruneLooseDone,
+  jarPebbles,
+  setBig,
 } from "./model.ts";
 
 const names = (ps: { name: string }[]) => ps.map((p) => p.name);
@@ -412,4 +414,59 @@ test("shortcutFromKey", () => {
   assert.equal(k("KeyQ", { ctrlKey: true, altKey: true, keyCode: 65 }), "Ctrl+Alt+A");
   // No keyCode available: fall back to the physical position.
   assert.equal(k("KeyK", { ctrlKey: true, keyCode: 0 }), "Ctrl+K");
+});
+
+test("format 1 data migrates to format 2: tasks get big and rewardedOn", () => {
+  const v1 = JSON.stringify({
+    schemaVersion: 1,
+    projects: [{ id: "p", name: "P", color: "#A85A3C", archived: false, createdAt: 0, updatedAt: 0, checkpoints: [] }],
+    tasks: [{ id: "t", projectId: "p", text: "x", done: false, doneAt: null, today: false, createdAt: 0 }],
+  });
+  const d = parseData(v1);
+  assert.equal(d.schemaVersion, 2);
+  assert.equal(d.tasks[0].big, false);
+  assert.equal(d.tasks[0].rewardedOn, null);
+  assert.equal(d.settings.surprisesOn, true);
+  // Saved values survive a round trip.
+  setBig(d, "t", true);
+  assert.equal(parseData(JSON.stringify(d)).tasks[0].big, true);
+  assert.throws(() => parseData(JSON.stringify({ schemaVersion: 3, projects: [] })), "newer formats are refused");
+});
+
+test("a task earns its reward once a day, also across a restart", () => {
+  let d = emptyData();
+  const p = createProject(d, "P");
+  const t = addTask(d, p.id, "x");
+  const morning = new Date(2026, 3, 10, 9).getTime();
+  const noon = new Date(2026, 3, 10, 12).getTime();
+  const nextDay = new Date(2026, 3, 11, 9).getTime();
+  assert.equal(completeTask(d, t.id, morning).rewarded, true);
+  reopenTask(d, t.id, morning);
+  assert.equal(completeTask(d, t.id, morning).rewarded, false, "re-ticking earns nothing");
+  reopenTask(d, t.id, noon);
+  d = parseData(JSON.stringify(d)); // restart
+  assert.equal(completeTask(d, t.id, noon).rewarded, false, "still nothing after a restart");
+  reopenTask(d, t.id, nextDay);
+  assert.equal(completeTask(d, t.id, nextDay).rewarded, true, "a new day earns again");
+});
+
+test("the jar holds today's completions, oldest first, and empties at midnight", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const day = (h: number, m = 0) => new Date(2026, 3, 10, h, m).getTime();
+  const a = addTask(d, p.id, "a");
+  const b = addTask(d, null, "b");
+  const c = addTask(d, p.id, "c");
+  setBig(d, c.id, true);
+  completeTask(d, b.id, day(9));
+  completeTask(d, a.id, day(8));
+  completeTask(d, c.id, day(10));
+  assert.deepEqual(jarPebbles(d, day(23, 59)), [
+    { id: a.id, big: false },
+    { id: b.id, big: false },
+    { id: c.id, big: true },
+  ]);
+  reopenTask(d, b.id, day(11));
+  assert.equal(jarPebbles(d, day(11)).length, 2, "unticking removes the pebble");
+  assert.deepEqual(jarPebbles(d, new Date(2026, 3, 11, 0, 0).getTime()), [], "empty after midnight");
 });

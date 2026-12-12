@@ -1,11 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { h, toast } from "../dom.ts";
-import * as fx from "../effects.ts";
+import * as fx from "../fx/effects.ts";
 import { DEFAULT_SHORTCUT, effectiveShortcut, localDate, shortcutFromKey, type Theme } from "../model.ts";
 import { scheduleReminder } from "../reminder.ts";
 import { LEAVE_EVENT } from "../router.ts";
 import { clearShortcut, registerShortcut, shortcutState } from "../shortcut.ts";
-import { playChime } from "../sound.ts";
+import { sounds } from "../fx/sounds.ts";
 import { data, dataFolder, save, saved } from "../store.ts";
 import { applyTheme } from "../theme.ts";
 import { topNav } from "./nav.ts";
@@ -88,7 +88,21 @@ function appearanceSection(): HTMLElement {
     document.getElementById("dog")!.hidden = !on;
     save();
   });
-  return section("Appearance", row("Theme", "Match system follows your computer's light or dark mode.", group), dog.row);
+  const surprises = switchRow(
+    "Dog surprises",
+    "Now and then, finishing a task makes the dog do a little trick. Needs the dog and animations on.",
+    s.surprisesOn,
+    (on) => {
+      s.surprisesOn = on;
+      save();
+    },
+  );
+  return section(
+    "Appearance",
+    row("Theme", "Match system follows your computer's light or dark mode.", group),
+    dog.row,
+    surprises.row,
+  );
 }
 
 // ---------- Sound and animation ----------
@@ -108,14 +122,14 @@ function soundSection(): HTMLElement {
   volume.addEventListener("input", () => (s.volume = Number(volume.value) / 100));
   volume.addEventListener("change", () => {
     save();
-    playChime();
+    sounds.checkpoint();
   });
 
   const sound = switchRow("Sounds", "A soft pop, chime or melody when you finish things.", s.soundOn, (on) => {
     s.soundOn = on;
     volume.disabled = !on;
     save();
-    if (on) playChime();
+    if (on) sounds.checkpoint();
   });
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

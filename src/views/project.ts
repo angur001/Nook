@@ -15,7 +15,7 @@ import {
 import { go, refresh } from "../router.ts";
 import { data, save } from "../store.ts";
 import { projectTasksSection } from "./tasks.ts";
-import * as fx from "../effects.ts";
+import * as fx from "../fx/effects.ts";
 
 export function projectView(id: string): HTMLElement {
   const p = findProject(data, id);
