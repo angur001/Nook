@@ -48,8 +48,7 @@
     "active": true,
     "targets": [
       "nsis",
-      "deb",
-      "appimage"
+      "deb"
     ],
     "category": "Productivity",
     "shortDescription": "Where was I, and what am I doing today?",
@@ -67,9 +66,6 @@
           "gstreamer1.0-plugins-base",
           "gstreamer1.0-plugins-good"
         ]
-      },
-      "appimage": {
-        "bundleMediaFramework": true
       }
     },
     "icon": [

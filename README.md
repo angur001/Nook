@@ -22,14 +22,7 @@ Everything stays on your computer. Nook has no account, does no syncing and neve
 
 ## Install on Linux
 
-There are two downloads. Pick one:
-
-- **`.deb`**, for Ubuntu, Linux Mint, Debian, Pop!_OS and similar
-- **`.AppImage`**, for any other distribution, or if you'd rather not install anything
-
-Get them from the [Releases page](../../releases) (or from the **Actions** tab → latest run → *Artifacts* → `nook-linux`).
-
-### The .deb
+Download the **`.deb`** (for Ubuntu, Linux Mint, Debian, Pop!_OS and similar). Get it from the [Releases page](../../releases) (or from the **Actions** tab → latest run → *Artifacts* → `nook-linux`).
 
 Double-click the file and choose **Install** in the software centre. Or, in a terminal, from the folder you downloaded it to:
 
@@ -40,14 +33,6 @@ sudo apt install ./Nook_0.1.0_amd64.deb
 Then open **Nook** from your applications menu.
 
 **To uninstall:** `sudo apt remove nook`
-
-### The AppImage
-
-1. Move the file somewhere you'll keep it, for example a folder called `Applications` in your home folder. (Start at login and the shortcut below remember where it is.)
-2. Allow it to run: right-click it → **Properties** → **Permissions** → tick **Allow executing file as program**. Or, in a terminal: `chmod +x Nook_0.1.0_amd64.AppImage`
-3. Double-click it.
-
-**To uninstall:** delete the file.
 
 ### The tray icon on Linux
 
@@ -82,8 +67,7 @@ On many Linux computers (those using *Wayland*, the default on recent Ubuntu and
 **GNOME (Ubuntu, Fedora…)**
 1. Settings → **Keyboard** → **View and Customize Shortcuts** → **Custom Shortcuts** → **+**
 2. Name: `Nook quick note`
-3. Command: `nook --quick-note` (for the .deb), or the AppImage's full path followed by `--quick-note`, for example
-   `/home/you/Applications/Nook_0.1.0_amd64.AppImage --quick-note`
+3. Command: `nook --quick-note`
 4. Click **Set Shortcut** and press **Ctrl+Alt+N** (or any keys you like).
 
 **KDE Plasma**
@@ -155,6 +139,6 @@ npm run test:rust        # storage tests (atomic writes, backups, recovery)
 npx tauri build          # build installers into src-tauri/target/release/bundle
 ```
 
-GitHub Actions builds the Windows installer, the `.deb` and the AppImage on every push to `main`. To make a release, push a tag such as `v0.1.0`. The files are attached to a draft release that you then publish.
+GitHub Actions builds the Windows installer and the `.deb` on every push to `main`. To make a release, push a tag such as `v0.1.0`. The files are attached to a draft release that you then publish.
 
 Fonts: Nunito, under the SIL Open Font License (`src/assets/fonts/OFL.txt`).

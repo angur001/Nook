@@ -102,7 +102,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 
 ## 7. Packaging
 
-- Windows: `.exe` installer. Linux: `.deb` and AppImage.
+- Windows: `.exe` installer. Linux: `.deb` (the AppImage was dropped after v0.3.0).
 - Build both with GitHub Actions. Make sure sound works in the Linux packages (GStreamer dependencies).
 - README with install steps for a non-developer, including the Wayland shortcut setup and the Windows warning for unsigned installers.
 

@@ -30,4 +30,4 @@ Small offline desktop app (Tauri 2 + plain TypeScript/HTML/CSS, Vite for buildin
 - Both windows must have identical `additionalBrowserArgs` (includes `--disable-gpu`; halves memory on Windows).
 
 ## Release
-Use the `release` skill. Pushing a `v*` tag makes `.github/workflows/build.yml` build the NSIS installer (Windows) and the deb + AppImage (Ubuntu 22.04) and attach them to a **draft** release. The owner publishes it by hand.
+Use the `release` skill. Pushing a `v*` tag makes `.github/workflows/build.yml` build the NSIS installer (Windows) and the .deb (Ubuntu 22.04; no AppImage any more) and attach them to a **draft** release. The owner publishes it by hand.
