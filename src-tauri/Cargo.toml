@@ -1,6 +1,6 @@
 [package]
 name = "nook"
-version = "0.2.0"
+version = "0.3.0"
 description = "Where was I, and what am I doing today?"
 edition = "2021"
 
