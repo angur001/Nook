@@ -17,19 +17,22 @@ export const EV = {
 } as const;
 
 import type { FxSettings } from "./sound.ts";
+import type { Theme } from "./model.ts";
 
 export interface ProjectsPayload {
   /** False when the data file could not be read; capture then cannot save. */
   available: boolean;
   /** Sound and animation settings, so the capture window plays the checkpoint chime. */
   fx: FxSettings;
+  theme: Theme;
   projects: { id: string; name: string; color: string }[];
   lastProjectId: string | null;
 }
 
 export type CaptureAdd =
   | { requestId: string; projectId: string; kind: "checkpoint"; whereIAm: string; nextStep: string }
-  | { requestId: string; projectId: string; kind: "task"; text: string };
+  /** projectId null: a loose task, straight into Today. */
+  | { requestId: string; projectId: string | null; kind: "task"; text: string };
 
 export interface CaptureResult {
   requestId: string;

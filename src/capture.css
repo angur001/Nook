@@ -42,47 +42,6 @@ body.capture-body {
   cursor: pointer;
 }
 
-.segmented {
-  display: flex;
-  background: #f1e6d6;
-  border-radius: 999px;
-  padding: 3px;
-  flex: none;
-}
-
-.seg {
-  position: relative;
-  cursor: pointer;
-}
-
-.seg input {
-  position: absolute;
-  opacity: 0;
-  inset: 0;
-  margin: 0;
-  cursor: pointer;
-}
-
-.seg span {
-  display: block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.seg input:checked + span {
-  background: var(--card);
-  color: var(--text);
-  box-shadow: var(--shadow);
-}
-
-.seg input:focus-visible + span {
-  outline: 2px solid var(--terracotta);
-  outline-offset: 1px;
-}
-
 .capture-fields {
   display: grid;
   gap: 8px;
@@ -104,12 +63,3 @@ body.capture-body {
   margin-top: auto;
 }
 
-.capture-empty {
-  justify-content: center;
-  text-align: center;
-  gap: 18px;
-}
-
-.capture-empty .row-end {
-  justify-content: center;
-}

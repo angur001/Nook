@@ -35,6 +35,7 @@ import {
   nextReminderAt,
   shouldRemind,
   shortcutFromKey,
+  pruneLooseDone,
 } from "./model.ts";
 
 const names = (ps: { name: string }[]) => ps.map((p) => p.name);
@@ -277,6 +278,57 @@ test("clearing Today is reported once a day, only for Today tasks", () => {
   const c = addTask(d, p.id, "c");
   setToday(d, c.id, true);
   assert.equal(completeTask(d, c.id, nextDay).todayCleared, true);
+});
+
+test("loose tasks live in Today, first, carry over, and can only be deleted", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const day1 = new Date(2026, 3, 10, 9).getTime();
+  const day2 = new Date(2026, 3, 11, 9).getTime();
+  const pt = addTask(d, p.id, "project task", day1);
+  setToday(d, pt.id, true);
+  const loose = addTask(d, null, "  call   the bank ", day1);
+  assert.equal(loose.projectId, null);
+  assert.equal(loose.today, true);
+  assert.equal(loose.text, "call the bank");
+  assert.deepEqual(todayTasks(d, day1).map((t) => t.text), ["call the bank", "project task"], "loose first");
+  assert.equal(openTaskCount(d, p.id), 1, "not counted in projects");
+
+  setToday(d, loose.id, false);
+  assert.equal(loose.today, true, "cannot be removed from Today");
+  assert.deepEqual(todayTasks(d, day2).map((t) => t.text), ["call the bank", "project task"], "carries over");
+
+  // Archiving or deleting projects leaves loose tasks alone.
+  setArchived(d, p.id, true);
+  deleteProject(d, p.id);
+  assert.deepEqual(todayTasks(d, day2).map((t) => t.text), ["call the bank"]);
+
+  deleteTask(d, loose.id, day2);
+  assert.deepEqual(todayTasks(d, day2), []);
+});
+
+test("finished loose tasks count for Today, show until midnight, then are pruned", () => {
+  const d = emptyData();
+  const day1 = new Date(2026, 3, 10, 9).getTime();
+  const day1Late = new Date(2026, 3, 10, 23, 59).getTime();
+  const day2 = new Date(2026, 3, 11, 9).getTime();
+  const a = addTask(d, null, "a", day1);
+  const b = addTask(d, null, "b", day1);
+  assert.equal(completeTask(d, a.id, day1).todayCleared, false);
+  assert.equal(completeTask(d, b.id, day1).todayCleared, true, "a loose-only Today can be cleared");
+  reopenTask(d, b.id, day1);
+  completeTask(d, b.id, day1);
+  assert.equal(todayTasks(d, day1Late).length, 2, "visible until midnight");
+  assert.equal(pruneLooseDone(d, day1Late), false);
+  addTask(d, null, "still open", day1);
+  assert.equal(pruneLooseDone(d, day2), true);
+  assert.deepEqual(d.tasks.map((t) => t.text), ["still open"]);
+});
+
+test("unknown theme values fall back to system", () => {
+  assert.equal(emptyData().settings.theme, "system");
+  const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, projects: [], settings: { theme: "neon" } });
+  assert.equal(parseData(json).settings.theme, "system");
 });
 
 test("Today leaves out archived projects", () => {

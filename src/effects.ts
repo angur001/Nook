@@ -2,8 +2,13 @@
 // pointer, so input is never blocked, and each element removes itself when done.
 import { h, toast } from "./dom.ts";
 import { fxSettings, playChime, playMelody, playPop } from "./sound.ts";
+import { isDark } from "./theme.ts";
 
+// Lighter pieces in the dark theme so they stay visible on cocoa.
 const COLORS = ["#A85A3C", "#8FA583", "#E3B566", "#D4A0A0", "#C97F5E"];
+const COLORS_DARK = ["#D98A68", "#9DB58F", "#E8C27A", "#D9A9A9", "#E0A07E"];
+const LEAVES = ["#8FA583", "#7E9672", "#A3B897"];
+const LEAVES_DARK = ["#9DB58F", "#B3C8A6", "#8CA77E"];
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** Animations allowed by both the app setting and the system "reduce motion" preference. */
@@ -48,7 +53,7 @@ function burst(x: number, y: number, o: BurstOptions) {
   for (let i = 0; i < o.count; i++) {
     const shape = pick(o.shapes);
     const size = rand(...(o.size ?? [6, 10]));
-    const color = shape === "leaf" ? pick(["#8FA583", "#7E9672", "#A3B897"]) : pick(COLORS);
+    const color = shape === "leaf" ? pick(isDark() ? LEAVES_DARK : LEAVES) : pick(isDark() ? COLORS_DARK : COLORS);
     const el = h("span", { class: `fx-piece fx-${shape}` }, shape === "sparkle" ? "✦" : null);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;

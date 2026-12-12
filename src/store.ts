@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { EV, type ProjectsPayload } from "./bridge.ts";
 import type { FxSettings } from "./sound.ts";
-import { activeProjects, type AppData, emptyData, localDate, parseData } from "./model.ts";
+import { activeProjects, type AppData, emptyData, localDate, parseData, pruneLooseDone } from "./model.ts";
 
 export type LoadResult =
   | { status: "ok"; data: string | null }
@@ -34,7 +34,11 @@ export async function restoreBackup(name: string): Promise<LoadResult> {
 
 function accept(result: LoadResult) {
   available = result.status === "ok";
-  if (result.status === "ok") data = parseData(result.data);
+  if (result.status === "ok") {
+    data = parseData(result.data);
+    // Saved with the next change; nothing shows these tasks any more anyway.
+    pruneLooseDone(data);
+  }
   publishProjects();
 }
 
@@ -53,6 +57,7 @@ export function publishProjects(): void {
   const payload: ProjectsPayload = {
     available,
     fx: fxFromSettings(),
+    theme: data.settings.theme,
     projects: available ? activeProjects(data).map(({ id, name, color }) => ({ id, name, color })) : [],
     lastProjectId: data.settings.lastProjectId,
   };

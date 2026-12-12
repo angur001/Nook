@@ -28,6 +28,7 @@ import * as fx from "./effects.ts";
 import { settingsView } from "./views/settings.ts";
 import { registerShortcut, shortcutState } from "./shortcut.ts";
 import { scheduleReminder } from "./reminder.ts";
+import { applyTheme } from "./theme.ts";
 
 const app = document.getElementById("app")!;
 
@@ -108,7 +109,7 @@ function handleCapture(req: CaptureAdd) {
     if (!dataOk) throw new Error("Nook couldn't read its data file. Open Nook to fix it first.");
     if (req.kind === "checkpoint") addCheckpoint(data, req.projectId, req.whereIAm, req.nextStep);
     else addTask(data, req.projectId, req.text);
-    data.settings.lastProjectId = req.projectId;
+    if (req.projectId !== null) data.settings.lastProjectId = req.projectId;
     save();
     result = { requestId: req.requestId, ok: true };
     // Show the new entry, unless the user is on another project's page (keep any half-typed text there).
@@ -148,6 +149,8 @@ async function start() {
   try {
     const result = await load();
     dataOk = result.status === "ok";
+    // Before the first render: the window is only shown after window_ready, so no light flash.
+    await applyTheme(data.settings.theme);
     if (result.status === "unreadable") {
       unreadableView(result);
       void invoke("window_ready", { label: "main" });

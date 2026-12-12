@@ -22,7 +22,7 @@ import * as fx from "../effects.ts";
 type Redraw = (focus?: string) => void;
 
 export interface RowOptions {
-  /** Project view: reorder, Today toggle and delete. Today view: project chip and "remove from Today". */
+  /** Project view: reorder, Today toggle and delete. Today view: project chip and "remove from Today" (delete for loose tasks). */
   mode: "project" | "today";
   index?: number;
   redraw: Redraw;
@@ -58,7 +58,7 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
         if (todayCleared) fx.todayCleared();
         // Keep keyboard focus on the list: move it to the neighbouring task afterwards.
         const neighbour = (li.nextElementSibling ?? li.previousElementSibling) as HTMLElement | null;
-        const focus = neighbour?.dataset.task ? sel(neighbour.dataset.task, ".check") : mode === "project" ? ".task-add input" : undefined;
+        const focus = neighbour?.dataset.task ? sel(neighbour.dataset.task, ".check") : ".task-add input";
         fx.leaveRow(li, () => redraw(document.activeElement === check ? focus : undefined));
       },
     },
@@ -125,6 +125,25 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
         icon("close"),
       ),
     );
+  } else if (t.projectId === null) {
+    // A loose task has nowhere else to live: the only way out of Today is deleting it.
+    if (!t.done) {
+      extras.push(
+        h(
+          "button",
+          {
+            class: "icon-btn delete",
+            "aria-label": `Delete "${t.text}"`,
+            title: "Delete",
+            onclick: () => {
+              deleteTask(data, t.id);
+              commit(".task-add input");
+            },
+          },
+          icon("close"),
+        ),
+      );
+    }
   } else {
     const p = findProject(data, t.projectId);
     if (p) {

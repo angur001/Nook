@@ -37,7 +37,8 @@ export interface Project {
 
 export interface Task {
   id: string;
-  projectId: string;
+  /** null for a loose task: no project, lives only in Today. */
+  projectId: string | null;
   text: string;
   done: boolean;
   doneAt: number | null;
@@ -55,7 +56,10 @@ export interface Settings {
   /** Quick capture shortcut chosen by the user; null means DEFAULT_SHORTCUT. */
   shortcut: string | null;
   lastProjectId: string | null;
+  theme: Theme;
 }
+
+export type Theme = "system" | "light" | "dark";
 
 export const DEFAULT_SHORTCUT = "Ctrl+Alt+N";
 
@@ -85,6 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startAtLogin: false,
   shortcut: null,
   lastProjectId: null,
+  theme: "system",
 };
 
 export function emptyData(): AppData {
@@ -121,6 +126,7 @@ export function parseData(json: string | null): AppData {
   const settings: Settings = { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) };
   // Early builds stored the old default here although nobody could choose a shortcut yet.
   if (settings.shortcut === "Ctrl+Alt+Space") settings.shortcut = null;
+  if (!["system", "light", "dark"].includes(settings.theme)) settings.theme = "system";
   return {
     schemaVersion: SCHEMA_VERSION,
     projects: raw.projects.map((p) => ({
@@ -297,20 +303,22 @@ function cleanTaskText(text: string): string {
   return clean;
 }
 
-function touchProject(data: AppData, projectId: string, now: number) {
+function touchProject(data: AppData, projectId: string | null, now: number) {
+  if (projectId === null) return;
   const p = findProject(data, projectId);
   if (p) p.updatedAt = now;
 }
 
-export function addTask(data: AppData, projectId: string, text: string, now = Date.now()): Task {
-  if (!findProject(data, projectId)) throw new Error("Unknown project.");
+/** Adds a task to a project, or a loose task straight into Today when projectId is null. */
+export function addTask(data: AppData, projectId: string | null, text: string, now = Date.now()): Task {
+  if (projectId !== null && !findProject(data, projectId)) throw new Error("Unknown project.");
   const task: Task = {
     id: newId(),
     projectId,
     text: cleanTaskText(text),
     done: false,
     doneAt: null,
-    today: false,
+    today: projectId === null,
     createdAt: now,
   };
   data.tasks.push(task);
@@ -346,7 +354,7 @@ export function completeTask(data: AppData, id: string, now = Date.now()): { tod
 export function reopenTask(data: AppData, id: string, now = Date.now()): void {
   const t = findTask(data, id);
   if (!t || !t.done) return;
-  if (t.doneAt !== null && t.doneAt < startOfDay(now)) t.today = false;
+  if (t.projectId !== null && t.doneAt !== null && t.doneAt < startOfDay(now)) t.today = false;
   t.done = false;
   t.doneAt = null;
   touchProject(data, t.projectId, now);
@@ -359,9 +367,10 @@ export function deleteTask(data: AppData, id: string, now = Date.now()): void {
   touchProject(data, t.projectId, now);
 }
 
+/** Loose tasks always stay in Today: they can only be deleted. */
 export function setToday(data: AppData, id: string, today: boolean): void {
   const t = findTask(data, id);
-  if (t) t.today = today;
+  if (t && t.projectId !== null) t.today = today;
 }
 
 /** Moves an open task to `toIndex` among its project's open tasks. */
@@ -381,17 +390,27 @@ export function moveTask(data: AppData, id: string, toIndex: number): void {
 
 /**
  * The Today list: tasks marked for today that are unfinished, or were finished today.
- * Unfinished first, then finished; grouped by project order; archived projects left out.
+ * Unfinished first, then finished; loose tasks first, then grouped by project order;
+ * archived projects left out.
  */
 export function todayTasks(data: AppData, now = Date.now()): Task[] {
   const dayStart = startOfDay(now);
-  const order = new Map(activeProjects(data).map((p, i) => [p.id, i]));
+  const order = new Map<string | null, number>(activeProjects(data).map((p, i) => [p.id, i]));
+  order.set(null, -1);
   const list = data.tasks.filter(
     (t) => t.today && order.has(t.projectId) && (!t.done || (t.doneAt ?? 0) >= dayStart),
   );
   const rank = (t: Task) => (t.done ? 1 : 0);
-  // Array.prototype.sort is stable, so the user's task order is kept within each project.
+  // Array.prototype.sort is stable, so the user's task order is kept within each group.
   return list.sort((a, b) => rank(a) - rank(b) || order.get(a.projectId)! - order.get(b.projectId)!);
+}
+
+/** Drops loose tasks finished before today: nothing shows them any more. Returns true if any were dropped. */
+export function pruneLooseDone(data: AppData, now = Date.now()): boolean {
+  const dayStart = startOfDay(now);
+  const before = data.tasks.length;
+  data.tasks = data.tasks.filter((t) => !(t.projectId === null && t.done && (t.doneAt ?? 0) < dayStart));
+  return data.tasks.length !== before;
 }
 
 export function todayOpenCount(data: AppData, now = Date.now()): number {

@@ -1,12 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { h, toast } from "../dom.ts";
 import * as fx from "../effects.ts";
-import { DEFAULT_SHORTCUT, effectiveShortcut, localDate, shortcutFromKey } from "../model.ts";
+import { DEFAULT_SHORTCUT, effectiveShortcut, localDate, shortcutFromKey, type Theme } from "../model.ts";
 import { scheduleReminder } from "../reminder.ts";
 import { LEAVE_EVENT } from "../router.ts";
 import { clearShortcut, registerShortcut, shortcutState } from "../shortcut.ts";
 import { playChime } from "../sound.ts";
 import { data, dataFolder, save, saved } from "../store.ts";
+import { applyTheme } from "../theme.ts";
 import { topNav } from "./nav.ts";
 
 export function settingsView(): HTMLElement {
@@ -15,6 +16,7 @@ export function settingsView(): HTMLElement {
     { class: "page page-narrow" },
     topNav("settings"),
     h("h1", { class: "project-title settings-title" }, "Settings"),
+    appearanceSection(),
     soundSection(),
     shortcutSection(),
     reminderSection(),
@@ -59,6 +61,29 @@ function row(label: string, description: string | null, control: HTMLElement): H
     h("div", { class: "setting-text" }, h("div", { class: "setting-label" }, label), description ? h("p", { class: "muted small" }, description) : null),
     control,
   );
+}
+
+// ---------- Appearance ----------
+
+function appearanceSection(): HTMLElement {
+  const s = data.settings;
+  const choice = (value: Theme, label: string) => {
+    const input = h("input", { type: "radio", name: "theme", value, checked: s.theme === value });
+    input.addEventListener("change", () => {
+      s.theme = value;
+      void applyTheme(value);
+      save(); // also tells the quick capture window
+    });
+    return h("label", { class: "seg" }, input, h("span", {}, label));
+  };
+  const group = h(
+    "div",
+    { class: "segmented", role: "radiogroup", "aria-label": "Theme" },
+    choice("system", "Match system"),
+    choice("light", "Light"),
+    choice("dark", "Dark"),
+  );
+  return section("Appearance", row("Theme", "Match system follows your computer's light or dark mode.", group));
 }
 
 // ---------- Sound and animation ----------

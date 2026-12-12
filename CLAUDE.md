@@ -1,6 +1,6 @@
 # Nook
 
-Small offline desktop app (Tauri 2 + plain TypeScript/HTML/CSS, Vite for building only). Projects with checkpoints ("where I was / next step"), tasks, a Today list, and a quick-capture window on a global shortcut (default Ctrl+Alt+N). Users: owner on Windows, partner on Linux (Wayland possible). UI in English. SPEC.md is the source of truth (its Ctrl+Alt+Space default is outdated).
+Small offline desktop app (Tauri 2 + plain TypeScript/HTML/CSS, Vite for building only). Projects with checkpoints ("where I was / next step"), tasks, a Today list, and a quick-capture window on a global shortcut (default Ctrl+Alt+N). Users: owner on Windows, partner on Linux (Wayland possible). UI in English. SPEC.md is the source of truth.
 
 ## Rules
 - Only official Tauri plugins already used: global-shortcut, single-instance, notification, autostart. Ask before adding any dependency (npm or cargo).
@@ -18,6 +18,8 @@ Small offline desktop app (Tauri 2 + plain TypeScript/HTML/CSS, Vite for buildin
 - `src-tauri/src/lib.rs`: commands, tray (Open / Quick note / Quit), plugins (single_instance first), launch flags `--quick-note` and `--hidden` (autostart). Windows have `create:false` in tauri.conf.json and are built in `setup` after `app.manage(...)`; otherwise commands run before the state exists in release builds. Closing a window hides it. `window_ready` shows a window after its first render.
 - `src-tauri/src/storage.rs`: the JSON file in the app data dir (`dev.nook.desktop`). Atomic write (tmp + fsync + rename), daily backups `nook-data-YYYY-MM-DD.json` (keeps 7; the date comes from JS local time), `schemaVersion` 1. If loading fails, saving is blocked until the user restores a backup; the bad file is kept as `nook-data.unreadable-<secs>.json`. Has Rust unit tests.
 - The main window is the **only writer** of the data file. The capture window (`capture.html`, `src/capture.ts`) talks to it through events in `src/bridge.ts` (`nook://projects`, `capture-ready`, `capture-add`, `capture-result`, `capture-shown`, `quit`).
+- Loose tasks: `Task.projectId === null`, always `today: true`, shown only in Today (first), deleted rather than removed; finished ones are pruned on load after their day. Capture offers them as the "No project · Today" option (value `""`) in task mode.
+- Theme: `settings.theme` (system/light/dark). `src/theme.ts` sets `<html data-theme>` and the native window theme; "system" uses Tauri's window theme, not prefers-color-scheme. Colours are CSS variables in `:root` with `:root[data-theme="dark"]` overrides: never hard-code a colour; keep both themes at WCAG AA.
 - `src/model.ts`: pure data logic (types, mutations, dates, reminder timing, `shortcutFromKey`), tested in `model.test.ts`. Put new logic here, with a test.
 - `src/store.ts`: data in memory, load, serialized save, sends the project list to capture. `src/main.ts`: startup, routing, capture handling, shortcut, reminder. `src/router.ts` + `src/views/*`: screens (home, today, project, tasks, settings, archive, nav).
 - `src/sound.ts` (Web Audio, synthesized), `src/effects.ts` (WAAPI; respects the `no-motion` class from settings and prefers-reduced-motion), `src/dom.ts` (`h()` helper, dialogs, toast).

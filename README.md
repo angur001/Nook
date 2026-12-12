@@ -62,13 +62,13 @@ On **GNOME** (default Fedora, Debian and others) there's no tray unless the **"A
 - **Projects:** each card shows where you stopped, your next step and your open tasks, with no clicks needed. Drag cards to reorder them.
 - **Checkpoint:** inside a project, write *Where I am* and *Next step*, then press **Ctrl+Enter**. Old checkpoints are kept in the History.
 - **Tasks:** type and press Enter. Click the **sun** next to a task to add it to **Today**.
-- **Today:** every task you picked for today, from all your projects.
+- **Today:** every task you picked for today, from all your projects. You can also type a task straight into Today for things that don't belong to a project ("call the bank"). It stays there until you tick it off or delete it.
 
 ### Quick note from anywhere
 
 Press **Ctrl+Alt+N** in any app. A small window opens with your last project already chosen:
 
-- type where you are (or switch to **Task**)
+- type where you are (or switch to **Task**; pick **No project · Today** in the list to add a plain to-do to Today)
 - **Ctrl+Enter** saves and closes
 - **Esc** closes. What you typed is kept for next time.
 
@@ -98,6 +98,10 @@ Off until you turn it on in Settings. You choose the time and get one notificati
 - At most once a day, and only while Nook is running (in the tray counts).
 - If your computer is off or asleep at that time, that day's reminder is skipped.
 - If no notification appears, check that notifications are turned on in your system settings (Windows: Settings → System → Notifications).
+
+### Light and dark
+
+Nook follows your computer's light or dark mode. To always use one, go to **Settings → Appearance**. On some Linux desktops the automatic choice may stay light; pick **Dark** there instead.
 
 ### Sound and animations
 

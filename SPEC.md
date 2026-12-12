@@ -39,18 +39,19 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 
 ### 4.3 Tasks
 - Add (type and press Enter), edit, complete, undo, delete, reorder.
-- Each task belongs to one project.
+- A task belongs to one project, or to none (a loose task, see Today).
 - Completed tasks move to a collapsed "Done" section.
 
 ### 4.4 Today
 - The user marks tasks for today with one click.
 - The Today view lists them across all projects.
+- Loose tasks (no project) can be added directly in Today. They live only there, carry over until completed or deleted, and are deleted rather than removed from Today.
 - Unfinished ones stay in Today until completed or removed by the user.
 - Tasks completed today remain visible there, ticked, until midnight.
 
 ### 4.5 Quick capture
-- A global shortcut (default `Ctrl+Alt+Space`, configurable) opens a small window.
-- Pick a project (last used is preselected), then add either a checkpoint or a task.
+- A global shortcut (default `Ctrl+Alt+N`, configurable) opens a small window.
+- Pick a project (last used is preselected), then add either a checkpoint or a task. In task mode the list also offers "No project · Today", which adds a loose task to Today; this works even with no projects.
 - Fully usable by keyboard. `Ctrl+Enter` saves and closes, `Esc` closes.
 - Keep unsaved text if the window is closed by accident.
 - **Linux/Wayland:** in-app global shortcuts may not work. Support a `--quick-note` command line argument that opens the capture window in the already running instance (single instance), so the user can bind it in their system's keyboard settings. Detect Wayland and show these instructions in Settings.
@@ -68,7 +69,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - Background warm cream `#FAF3E8`, cards `#FFFBF5`, text dark brown `#3E2F28`
 - Accents: terracotta `#A85A3C`, sage `#8FA583`, honey `#E3B566`, dusty rose `#D4A0A0`
 - Rounded corners, soft shadows, generous spacing, one friendly rounded font bundled locally
-- One theme only in v1. Text must stay readable (WCAG AA contrast).
+- Light and dark themes (setting: Match system / Light / Dark, default Match system). The dark theme stays warm (cocoa browns, cream text, the same soft accents). Text must stay readable (WCAG AA contrast) in both.
 
 **Rewards** (the part that should feel exciting):
 
@@ -105,7 +106,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 
 ## 8. Not in v1
 
-Sync, sharing, mobile, accounts, automatic activity tracking, AI features, calendar, due dates, priorities, tags, sub-tasks, statistics, streaks, themes, other languages.
+Sync, sharing, mobile, accounts, automatic activity tracking, AI features, calendar, due dates, priorities, tags, sub-tasks, statistics, streaks, recurring tasks, other languages.
 
 ## 9. Build order
 
