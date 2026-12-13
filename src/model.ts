@@ -87,6 +87,14 @@ export interface AppData {
   celebratedOn: string | null;
   /** Local date of the last daily reminder: at most one a day. */
   remindedOn: string | null;
+  /** Pebbles of tasks deleted with "Clear completed", so the jar keeps them until midnight. */
+  clearedPebbles: { day: string; pebbles: Pebble[] } | null;
+}
+
+export interface Pebble {
+  id: string;
+  big: boolean;
+  doneAt: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -111,6 +119,7 @@ export function emptyData(): AppData {
     settings: { ...DEFAULT_SETTINGS },
     celebratedOn: null,
     remindedOn: null,
+    clearedPebbles: null,
   };
 }
 
@@ -154,6 +163,10 @@ export function parseData(json: string | null): AppData {
     settings,
     celebratedOn: typeof raw.celebratedOn === "string" ? raw.celebratedOn : null,
     remindedOn: typeof raw.remindedOn === "string" ? raw.remindedOn : null,
+    clearedPebbles:
+      raw.clearedPebbles && typeof raw.clearedPebbles.day === "string" && Array.isArray(raw.clearedPebbles.pebbles)
+        ? raw.clearedPebbles
+        : null,
   };
 }
 
@@ -324,18 +337,25 @@ function touchProject(data: AppData, projectId: string | null, now: number) {
   if (p) p.updatedAt = now;
 }
 
-/** Adds a task to a project, or a loose task straight into Today when projectId is null. */
+/** "!big Write the report" → a big task "Write the report". Any case; the prefix needs a space after it. */
+export function parseBigPrefix(text: string): { text: string; big: boolean } {
+  const m = /^\s*!big(?:\s+|$)/i.exec(text);
+  return m ? { text: text.slice(m[0].length), big: true } : { text, big: false };
+}
+
+/** Adds a task to a project, or a loose task straight into Today when projectId is null. A leading "!big" makes it big. */
 export function addTask(data: AppData, projectId: string | null, text: string, now = Date.now(), today = false): Task {
   if (projectId !== null && !findProject(data, projectId)) throw new Error("Unknown project.");
+  const parsed = parseBigPrefix(text);
   const task: Task = {
     id: newId(),
     projectId,
-    text: cleanTaskText(text),
+    text: cleanTaskText(parsed.text),
     done: false,
     doneAt: null,
     today: today || projectId === null,
     createdAt: now,
-    big: false,
+    big: parsed.big,
     rewardedOn: null,
   };
   data.tasks.push(task);
@@ -445,13 +465,39 @@ export function setBig(data: AppData, id: string, big: boolean): void {
   if (t) t.big = big;
 }
 
-/** Today's jar: one pebble per task completed today (any project), oldest first. Empty after midnight. */
+/**
+ * Today's jar: one pebble per task completed today (any project), oldest first, including tasks
+ * deleted with "Clear completed". Empty after midnight.
+ */
 export function jarPebbles(data: AppData, now = Date.now()): { id: string; big: boolean }[] {
   const dayStart = startOfDay(now);
-  return data.tasks
+  const live: Pebble[] = data.tasks
     .filter((t) => t.done && (t.doneAt ?? 0) >= dayStart && (t.doneAt ?? 0) <= now)
-    .sort((a, b) => (a.doneAt ?? 0) - (b.doneAt ?? 0))
-    .map((t) => ({ id: t.id, big: t.big }));
+    .map((t) => ({ id: t.id, big: t.big, doneAt: t.doneAt ?? 0 }));
+  const cleared = data.clearedPebbles?.day === localDate(now) ? data.clearedPebbles.pebbles : [];
+  return [...cleared, ...live].sort((a, b) => a.doneAt - b.doneAt).map(({ id, big }) => ({ id, big }));
+}
+
+/** Tasks in Today's Completed section. */
+export function todayDoneTasks(data: AppData, now = Date.now()): Task[] {
+  return todayTasks(data, now).filter((t) => t.done);
+}
+
+/** "Clear completed": deletes Today's finished tasks; their pebbles stay in the jar until midnight. */
+export function clearCompletedToday(data: AppData, now = Date.now()): number {
+  const done = todayDoneTasks(data, now);
+  if (!done.length) return 0;
+  const day = localDate(now);
+  const kept = data.clearedPebbles?.day === day ? data.clearedPebbles.pebbles : [];
+  data.clearedPebbles = { day, pebbles: [...kept, ...done.map((t) => ({ id: t.id, big: t.big, doneAt: t.doneAt ?? now }))] };
+  const gone = new Set(done.map((t) => t.id));
+  data.tasks = data.tasks.filter((t) => !gone.has(t.id));
+  return done.length;
+}
+
+/** Open tasks shown in the quick note window: a project's, or the loose ones when projectId is null. */
+export function openTasksFor(data: AppData, projectId: string | null): Task[] {
+  return data.tasks.filter((t) => t.projectId === projectId && !t.done);
 }
 
 export function todayOpenCount(data: AppData, now = Date.now()): number {

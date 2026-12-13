@@ -36,23 +36,31 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - Saving adds to the project's history and never overwrites earlier entries.
 - The card shows the latest "where I am" and the latest non-empty next step.
 - The latest checkpoint can be edited, to fix typos.
+- On the project page, "Save a checkpoint" is one wide button. Clicking it (or pressing `C`) opens a dialog with **Where I am** and **Next step**; `Ctrl+Enter` saves, `Esc` cancels.
+- The project page's **History** is folded by default every time the page opens (the header shows the count). It opens with one click or Enter.
 
 ### 4.3 Tasks
 - Add (type and press Enter), edit, complete, undo, delete (no confirmation), reorder.
 - A task belongs to one project, or to none (a loose task, see Today).
 - Completed tasks move to a collapsed "Done" section.
+- Typing `!big` at the start of a task (any case, followed by a space) creates it as a big task, and `!big` is removed from the text. This works wherever a task is added: project page, Today, quick capture. A task that is only `!big` is not added.
 
 ### 4.4 Today
 - The user marks tasks for today with one click.
 - The Today view lists them across all projects.
 - Tasks can be added directly in Today, picking a project or "No project". Loose tasks (no project) live only in Today, carry over until completed or deleted, and are deleted rather than removed from Today.
 - Unfinished ones stay in Today until completed or removed by the user.
-- Tasks completed today remain visible there, ticked, until midnight.
+- The header shows "Today" with the date right beside it on the same line (e.g. "Today · Sunday 13 December").
+- Tasks completed today move to a **Completed (N)** section under the open tasks, folded by default, until midnight. Unticking one there puts it back in the open list.
+- Completed has a **Clear completed** button. It asks for confirmation, then deletes every task in that section (project and loose ones). Today's jar keeps its pebbles for the rest of the day: the pebbles of cleared tasks are stored in the data file (an additive field, no schema bump).
+- Ticking, deleting or removing a task never changes the scroll position.
 
 ### 4.5 Quick capture
 - A global shortcut (default `Ctrl+Alt+N`, configurable) opens a small window.
 - Pick a project (last used is preselected), then add either a checkpoint or a task. In task mode the list also offers "No project · Today", which adds a loose task to Today; this works even with no projects.
-- Fully usable by keyboard. `Ctrl+Enter` saves and closes, `Esc` closes.
+- Below the fields, in both modes, it lists the open tasks of the selected project (for "No project · Today": the open loose tasks). It shows at most 5 tasks, then "+N more". The window grows to fit the list.
+- A task can be ticked there with a click or `Space` (big tasks: hold, as in the app). The main window does the completion, so it counts as usual (combo, jar, reward once a day). The pop plays in the quick note window, and the task leaves the list.
+- Fully usable by keyboard (see 4.7). `Ctrl+Enter` saves and closes, `Esc` closes.
 - Keep unsaved text if the window is closed by accident.
 - **Linux/Wayland:** in-app global shortcuts may not work. Support a `--quick-note` command line argument that opens the capture window in the already running instance (single instance), so the user can bind it in their system's keyboard settings. Detect Wayland and show these instructions in Settings.
 
@@ -61,6 +69,27 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - Optional "start at login" setting, off by default.
 - Daily reminder, **off by default**, with a configurable time: one system notification, "Want to note where you stopped?"
 - It fires at most once a day, only while the app is running. If the time was missed, skip it. The settings screen says this.
+
+### 4.7 Keyboard
+The whole app works without a mouse. Single-letter shortcuts only apply when no text field has focus. Settings has an **About** section with the app version and this list.
+
+| Where | Keys | Action |
+|---|---|---|
+| Quick note | `Ctrl+1` / `Ctrl+2` | Checkpoint / Task mode |
+| Quick note | `Ctrl+P` | Focus the project list (`↑` `↓` to pick) |
+| Quick note | `↓` from the last field | Move into the task list |
+| Quick note | `Space` | Tick the focused task |
+| Quick note | `Ctrl+Enter` / `Esc` | Save and close / Close |
+| Main | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Projects / Today / Settings |
+| Main | `N` | Focus the "add a task" field (project page, Today) |
+| Main | `C` | Save a checkpoint (project page) |
+| Main | `↑` `↓` | Move between tasks or project cards |
+| Main | `Space` | Tick the focused task (hold for a big task) |
+| Main | `Alt+↑` `Alt+↓` | Reorder |
+| Main | `E` or `F2` | Edit the focused task / rename the project |
+| Main | `Delete` | Delete the focused task |
+| Main | `Esc` | Close a dialog or cancel an edit |
+| Main | `?` | Open Settings → About |
 
 ## 5. Look, motion and sound
 
@@ -71,7 +100,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - Rounded corners, soft shadows, generous spacing, one friendly rounded font bundled locally
 - Light and dark themes (setting: Match system / Light / Dark, default Match system). The dark theme stays warm (cocoa browns, cream text, the same soft accents). Text must stay readable (WCAG AA contrast) in both.
 
-**The dog:** a small sleeping dog sits at the bottom of the main window (`src/dog.ts`). Clicking it wakes it briefly (only when animations are allowed). It never covers content, never takes keyboard focus, holds still when Nook is not the active window or after 20 s without input, and can be hidden in Settings.
+**The dog:** a small sleeping dog sits in the bottom-right corner of the main window (`src/dog.ts`). It is fixed to the window, not the page, like a game HUD: it stays put while the page scrolls. Pages leave enough room at the bottom that the end of a list can always scroll above it, and clicks pass through everything but the dog itself. Clicking it wakes it briefly (only when animations are allowed). It never covers content, never takes keyboard focus, holds still when Nook is not the active window or after 20 s without input, and can be hidden in Settings.
 
 **Rewards** (the part that should feel exciting). `gamify-spec.md` extends these (combo sounds, dog surprises, big tasks, Today's jar) and wins where the two differ:
 

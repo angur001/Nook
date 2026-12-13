@@ -37,6 +37,10 @@ import {
   shortcutFromKey,
   pruneLooseDone,
   jarPebbles,
+  parseBigPrefix,
+  clearCompletedToday,
+  todayDoneTasks,
+  openTasksFor,
   setBig,
 } from "./model.ts";
 
@@ -469,4 +473,54 @@ test("the jar holds today's completions, oldest first, and empties at midnight",
   reopenTask(d, b.id, day(11));
   assert.equal(jarPebbles(d, day(11)).length, 2, "unticking removes the pebble");
   assert.deepEqual(jarPebbles(d, new Date(2026, 3, 11, 0, 0).getTime()), [], "empty after midnight");
+});
+
+test("!big at the start makes a big task and is removed from the text", () => {
+  assert.deepEqual(parseBigPrefix("!big Write it"), { text: "Write it", big: true });
+  assert.deepEqual(parseBigPrefix("  !BIG   Write it"), { text: "Write it", big: true });
+  assert.deepEqual(parseBigPrefix("!bigger things"), { text: "!bigger things", big: false });
+  assert.deepEqual(parseBigPrefix("not !big"), { text: "not !big", big: false });
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const t = addTask(d, p.id, "!Big   Ship it");
+  assert.equal(t.text, "Ship it");
+  assert.equal(t.big, true);
+  assert.equal(addTask(d, null, "small").big, false);
+  assert.throws(() => addTask(d, p.id, "!big"), "only the prefix: nothing to add");
+  assert.throws(() => addTask(d, p.id, "!big   "));
+});
+
+test("clear completed deletes today's done tasks and the jar keeps their pebbles until midnight", () => {
+  let d = emptyData();
+  const p = createProject(d, "P");
+  const day = (h: number) => new Date(2026, 3, 10, h).getTime();
+  const a = addTask(d, p.id, "a", day(8), true);
+  const b = addTask(d, null, "b", day(8));
+  const open = addTask(d, null, "open", day(8));
+  const notToday = addTask(d, p.id, "elsewhere", day(8));
+  completeTask(d, a.id, day(9));
+  completeTask(d, b.id, day(10));
+  completeTask(d, notToday.id, day(10));
+  assert.deepEqual(todayDoneTasks(d, day(11)).map((t) => t.id), [b.id, a.id], "loose first, as in Today");
+  assert.equal(clearCompletedToday(d, day(11)), 2);
+  assert.deepEqual(todayTasks(d, day(11)).map((t) => t.id), [open.id]);
+  assert.ok(d.tasks.some((t) => t.id === notToday.id), "a done task not in Today stays");
+  d = parseData(JSON.stringify(d)); // survives a restart
+  assert.deepEqual(jarPebbles(d, day(12)).map((x) => x.id), [a.id, b.id, notToday.id]);
+  completeTask(d, open.id, day(13));
+  clearCompletedToday(d, day(14));
+  assert.equal(jarPebbles(d, day(15)).length, 4, "a second clear adds to the kept pebbles");
+  assert.deepEqual(jarPebbles(d, new Date(2026, 3, 11, 9).getTime()), [], "empty the next day");
+  assert.equal(clearCompletedToday(d, day(16)), 0);
+});
+
+test("the quick note lists a project's open tasks, or the open loose ones", () => {
+  const d = emptyData();
+  const p = createProject(d, "P");
+  const a = addTask(d, p.id, "a");
+  const done = addTask(d, p.id, "done");
+  completeTask(d, done.id);
+  const loose = addTask(d, null, "loose");
+  assert.deepEqual(openTasksFor(d, p.id).map((t) => t.id), [a.id]);
+  assert.deepEqual(openTasksFor(d, null).map((t) => t.id), [loose.id]);
 });

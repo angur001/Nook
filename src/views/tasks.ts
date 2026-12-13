@@ -2,6 +2,7 @@ import { h } from "../dom.ts";
 import { icon } from "../icons.ts";
 import {
   addTask,
+  parseBigPrefix,
   completeTask,
   deleteTask,
   doneTasks,
@@ -61,10 +62,50 @@ function bigToggle(t: Task, commit: (focus?: string) => void): HTMLElement {
 
 const sel = (taskId: string, part: string) => `[data-task="${taskId}"] ${part}`;
 
-/** Deletes straight away (no confirmation for tasks); focus goes to the add field. */
-function removeTask(t: Task, commit: (focus?: string) => void) {
+/**
+ * Focuses without jumping the page: scrolls only as far as needed to show the element.
+ * (Plain focus() on the add field at the top used to throw the user back up after each delete.)
+ */
+export function focusQuiet(el: HTMLElement | null | undefined) {
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: "nearest" });
+}
+
+/** Selector for the task next to `li` (its checkbox), or the add field when it was the only one. */
+function neighbourFocus(li: HTMLElement): string {
+  const n = (li.nextElementSibling ?? li.previousElementSibling) as HTMLElement | null;
+  return n?.dataset.task ? sel(n.dataset.task, ".check") : ".task-add input";
+}
+
+/** Deletes straight away (no confirmation for tasks); focus moves to the neighbouring task. */
+function removeTask(t: Task, li: HTMLElement, commit: (focus?: string) => void) {
+  const focus = neighbourFocus(li);
   deleteTask(data, t.id);
-  commit(".task-add input");
+  commit(focus);
+}
+
+/** True when the add field holds something to add ("!big" alone is nothing). */
+export function hasTaskText(value: string): boolean {
+  return parseBigPrefix(value).text.trim() !== "";
+}
+
+/**
+ * Completes a task and runs its rewards (combo step, dog surprise, Today-cleared celebration).
+ * Used by the checkboxes here and by the quick note window. The caller plays the pop.
+ */
+export function completeWithRewards(id: string): { step: number; rewarded: boolean; todayCleared: boolean } {
+  const { todayCleared, rewarded } = completeTask(data, id);
+  save();
+  // Re-ticking the same day earns nothing: no sound, no combo step, no surprise roll.
+  const r = rewarded ? rewards.taskDone() : { step: 0, surprise: null };
+  if (rewarded) freshRewards.add(id);
+  if (r.surprise) void dogSurprise(r.surprise);
+  if (todayCleared) {
+    fx.todayCleared();
+    document.dispatchEvent(new Event(TODAY_CLEARED));
+  }
+  return { step: r.step, rewarded, todayCleared };
 }
 
 export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
@@ -83,23 +124,13 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
         reopenTask(data, t.id);
         return commit(sel(t.id, ".check"));
       }
-      const { todayCleared, rewarded } = completeTask(data, t.id);
-      save();
-      // Re-ticking the same day earns nothing: no sound, no combo step, no surprise roll.
-      const r = rewarded ? rewards.taskDone() : { step: 0, surprise: null };
-      if (rewarded) freshRewards.add(t.id);
+      // Keep keyboard focus on the list: move it to the neighbouring task afterwards.
+      const focus = neighbourFocus(li);
+      const r = completeWithRewards(t.id);
       // Show it ticked straight away, celebrate, then let the row slide to Done.
       check.setAttribute("aria-checked", "true");
       li.classList.add("done", "just-done");
-      fx.taskCompleted(check, { big: t.big, step: r.step, rewarded });
-      if (r.surprise) void dogSurprise(r.surprise);
-      if (todayCleared) {
-        fx.todayCleared();
-        document.dispatchEvent(new Event(TODAY_CLEARED));
-      }
-        // Keep keyboard focus on the list: move it to the neighbouring task afterwards.
-        const neighbour = (li.nextElementSibling ?? li.previousElementSibling) as HTMLElement | null;
-        const focus = neighbour?.dataset.task ? sel(neighbour.dataset.task, ".check") : ".task-add input";
+      fx.taskCompleted(check, { big: t.big, step: r.step, rewarded: r.rewarded });
       fx.leaveRow(li, () => redraw(document.activeElement === check ? focus : undefined));
     },
   });
@@ -157,7 +188,7 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
           class: "icon-btn delete",
           "aria-label": `Delete "${t.text}"`,
           title: "Delete",
-          onclick: () => removeTask(t, commit),
+          onclick: () => removeTask(t, li, commit),
         },
         icon("close"),
       ),
@@ -189,7 +220,7 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
               title: "Remove from Today (keeps the task in its project)",
               onclick: () => {
                 setToday(data, t.id, false);
-                commit();
+                commit(neighbourFocus(li));
               },
             },
             icon("sun"),
@@ -204,7 +235,7 @@ export function taskRow(t: Task, opts: RowOptions): HTMLLIElement {
           class: "icon-btn delete",
           "aria-label": `Delete "${t.text}"`,
           title: "Delete",
-          onclick: () => removeTask(t, commit),
+          onclick: () => removeTask(t, li, commit),
         },
         icon("close"),
       ),
@@ -273,7 +304,7 @@ export function projectTasksSection(p: Project): HTMLElement {
     const previous = section.querySelector<HTMLInputElement>(".task-add input");
     const input = h("input", {
       class: "input",
-      placeholder: "Add a task and press Enter",
+      placeholder: "Add a task and press Enter (start with !big for a big one)",
       "aria-label": "New task",
       maxlength: 300,
     });
@@ -285,7 +316,7 @@ export function projectTasksSection(p: Project): HTMLElement {
         class: "task-add",
         onsubmit: (e: Event) => {
           e.preventDefault();
-          if (!input.value.trim()) return;
+          if (!hasTaskText(input.value)) return;
           addTask(data, p.id, input.value);
           input.value = "";
           save();
@@ -314,7 +345,7 @@ export function projectTasksSection(p: Project): HTMLElement {
         : h("p", { class: "muted small" }, "No open tasks."),
     );
     if (done.length) section.append(details);
-    if (focus) section.querySelector<HTMLElement>(focus)?.focus();
+    if (focus) focusQuiet(section.querySelector<HTMLElement>(focus));
   };
 
   draw();

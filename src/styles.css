@@ -450,12 +450,41 @@ code {
 .checkpoint-form {
   display: grid;
   gap: 12px;
+}
+
+/* The wide "Save a checkpoint" button on the project page; the form opens in a dialog. */
+.checkpoint-open {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 10px;
+  padding: 16px;
   margin-bottom: 32px;
+  border-radius: var(--radius);
+  border: 2px dashed var(--project-color);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.checkpoint-open:hover {
+  background: var(--bg);
+}
+
+.checkpoint-dialog {
+  width: min(560px, calc(100vw - 48px));
+  max-width: none;
 }
 
 .history {
   display: grid;
   gap: 12px;
+  margin-top: 32px;
+}
+
+.history > summary {
+  cursor: pointer;
 }
 
 .history-list {
@@ -876,6 +905,46 @@ code {
   margin-top: 4px;
 }
 
+.done-section .row-end {
+  margin-top: 6px;
+}
+
+/* Settings → About: the keyboard shortcuts. */
+.key-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.key-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 4px;
+}
+
+.key-table th {
+  text-align: left;
+  font-weight: 400;
+  padding: 4px 12px 4px 0;
+  white-space: nowrap;
+  width: 1%;
+}
+
+.key-table td {
+  padding: 4px 0;
+  color: var(--muted);
+}
+
+kbd {
+  font-family: inherit;
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
 /* ---------- Today ---------- */
 
 .today-body {
@@ -915,7 +984,6 @@ code {
 .today-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -924,22 +992,24 @@ code {
   margin: 0 8px 6px;
 }
 
-/* The dog lives in its own footer under the page: in the flow, so it never covers content.
-   Short pages push it to the bottom of the window. */
-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-#app {
-  flex: 1;
-}
-
+/* The dog is fixed to the window's bottom-right corner, like a game HUD: it stays put while the
+   page scrolls. Pages leave room at the bottom so the end of a list scrolls above it, and clicks
+   pass through everything but the dog. */
 #dog {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 28px 12px;
+  position: fixed;
+  right: 28px;
+  bottom: 12px;
+  z-index: 5;
+  pointer-events: none;
+  line-height: 0;
+}
+
+#dog .nook-dog-button {
+  pointer-events: auto;
+}
+
+.page {
+  padding-bottom: 150px;
 }
 
 #dog[hidden] {
@@ -1254,4 +1324,21 @@ body {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.today-date {
+  font-size: 15px;
+}
+
+.today-date::before {
+  content: "· ";
+}
+
+.checkpoint-dialog .btn {
+  white-space: nowrap;
+}
+
+/* "?" focuses the About card to scroll to it; it is not a control, so no focus ring. */
+#about:focus {
+  outline: none;
 }

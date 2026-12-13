@@ -4,7 +4,9 @@ import "./styles.css";
 import "./capture.css";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
-import { EV, type CaptureAdd, type CaptureResult, type ProjectsPayload } from "./bridge.ts";
+import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
+import { EV, type CaptureAdd, type CaptureComplete, type CaptureResult, type ProjectsPayload } from "./bridge.ts";
+import { createCheck } from "./fx/check.ts";
 import { autoGrow, h } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { configureFx, sounds } from "./fx/sounds.ts";
@@ -40,6 +42,7 @@ let projects: ProjectsPayload = {
   theme: "system",
   projects: [],
   lastProjectId: null,
+  tasks: [],
 };
 /** False until the main window has sent the real project list. */
 let received = false;
@@ -49,9 +52,9 @@ let busy = false;
 
 // ---------- Elements ----------
 
-const select = h("select", { class: "input select", "aria-label": "Project" });
-const modeRadio = (mode: Mode, label: string) => {
-  const input = h("input", { type: "radio", name: "mode", value: mode });
+const select = h("select", { class: "input select", "aria-label": "Project", title: "Project (Ctrl+P)", "aria-keyshortcuts": "Control+P" });
+const modeRadio = (mode: Mode, label: string, keys: string) => {
+  const input = h("input", { type: "radio", name: "mode", value: mode, "aria-keyshortcuts": keys });
   input.dataset.mode = mode;
   input.addEventListener("change", () => {
     draft.mode = mode;
@@ -59,22 +62,27 @@ const modeRadio = (mode: Mode, label: string) => {
     applyMode();
     focusField();
   });
-  return h("label", { class: "seg" }, input, h("span", {}, label));
+  return h("label", { class: "seg", title: keys }, input, h("span", {}, label));
 };
 const modes = h(
   "div",
   { class: "segmented", role: "radiogroup", "aria-label": "Type" },
-  modeRadio("checkpoint", "Checkpoint"),
-  modeRadio("task", "Task"),
+  modeRadio("checkpoint", "Checkpoint", "Ctrl+1"),
+  modeRadio("task", "Task", "Ctrl+2"),
 );
 
 const whereEl = h("textarea", { class: "input textarea", rows: 3, placeholder: "Where I am", "aria-label": "Where I am" });
 autoGrow(whereEl);
 const nextEl = h("input", { class: "input", placeholder: "Next step", "aria-label": "Next step", maxlength: 300 });
-const taskEl = h("input", { class: "input", placeholder: "New task", "aria-label": "Task", maxlength: 300 });
+const taskEl = h("input", { class: "input", placeholder: "New task (start with !big for a big one)", "aria-label": "Task", maxlength: 300 });
 const checkpointFields = h("div", { class: "capture-fields" }, whereEl, nextEl);
 const taskFields = h("div", { class: "capture-fields" }, taskEl);
 const status = h("p", { class: "form-error", role: "alert" });
+/** The selected project's open tasks (or the loose ones), tickable. */
+const MAX_TASKS = 5;
+const taskList = h("ul", { class: "capture-task-list", "aria-label": "Open tasks" });
+const moreEl = h("p", { class: "muted small" });
+const tasksBlock = h("section", { class: "capture-tasks" }, h("h2", { class: "capture-tasks-title" }, "Open tasks"), taskList, moreEl);
 const saveBtn = h("button", { type: "submit", class: "btn btn-primary" }, "Save");
 
 const form = h(
@@ -89,11 +97,12 @@ const form = h(
   h("div", { class: "capture-row" }, select, modes),
   checkpointFields,
   taskFields,
+  tasksBlock,
   status,
   h(
     "footer",
     { class: "row-end" },
-    h("span", { class: "hint" }, "Ctrl+Enter save · Esc close"),
+    h("span", { class: "hint" }, "Ctrl+Enter save · Ctrl+1/2 type · Ctrl+P project · ↓ tasks"),
     saveBtn,
   ),
 );
@@ -133,7 +142,56 @@ function applyMode() {
   checkpointFields.hidden = draft.mode !== "checkpoint";
   taskFields.hidden = draft.mode !== "task";
   for (const r of modes.querySelectorAll<HTMLInputElement>("input")) r.checked = r.value === draft.mode;
+  renderTasks();
 }
+
+const checks = () => [...taskList.querySelectorAll<HTMLButtonElement>(".check")];
+
+/** Lists the open tasks of the selected project; keeps keyboard focus on the same row position. */
+function renderTasks() {
+  const focused = checks().indexOf(document.activeElement as HTMLButtonElement);
+  const wanted = select.value === LOOSE ? null : select.value;
+  const all = select.options.length ? projects.tasks.filter((t) => t.projectId === wanted) : [];
+  taskList.replaceChildren(
+    ...all.slice(0, MAX_TASKS).map((t) => {
+      const li = h("li", { class: "capture-task" });
+      const check = createCheck({ label: t.text, big: t.big, checked: false, onToggle: () => void tick(t.id, t.big, li) });
+      li.append(check, h("span", { class: "capture-task-text" }, t.text));
+      return li;
+    }),
+  );
+  moreEl.textContent = all.length > MAX_TASKS ? `+${all.length - MAX_TASKS} more` : "";
+  moreEl.hidden = all.length <= MAX_TASKS;
+  tasksBlock.hidden = all.length === 0;
+  if (focused >= 0) (checks()[Math.min(focused, checks().length - 1)] ?? fieldFor(draft.mode)).focus();
+  fitWindow();
+}
+
+/** Base window height (as in tauri.conf.json) plus room for the task list. */
+const BASE_HEIGHT = 340;
+let height = BASE_HEIGHT;
+function fitWindow() {
+  const want = BASE_HEIGHT + (tasksBlock.hidden ? 0 : Math.ceil(tasksBlock.getBoundingClientRect().height) + 10);
+  if (want === height) return;
+  height = want;
+  void getCurrentWindow().setSize(new LogicalSize(520, want));
+}
+
+async function tick(taskId: string, big: boolean, li: HTMLElement) {
+  li.classList.add("done");
+  const result = await send(EV.captureComplete, { requestId: `${Date.now()}-${Math.random()}`, taskId });
+  if (!result.ok) {
+    li.classList.remove("done");
+    status.textContent = result.error ?? "Could not complete the task.";
+    return;
+  }
+  if (result.rewarded) (big ? sounds.thud : sounds.pop)(result.step ?? 0);
+  // The main window sends the new list right after; drop the row now so it feels instant.
+  projects.tasks = projects.tasks.filter((t) => t.id !== taskId);
+  renderTasks();
+}
+
+const fieldFor = (mode: Mode) => (mode === "checkpoint" ? nextEl : taskEl);
 
 function hasText() {
   return !!(draft.where.trim() || draft.next.trim() || draft.task.trim());
@@ -170,7 +228,7 @@ function close() {
 // Results from the main window, matched by request id.
 const waiting = new Map<string, (r: CaptureResult) => void>();
 
-function send(req: CaptureAdd): Promise<CaptureResult> {
+function send(event: string, req: CaptureAdd | CaptureComplete): Promise<CaptureResult> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       waiting.delete(req.requestId);
@@ -181,7 +239,7 @@ function send(req: CaptureAdd): Promise<CaptureResult> {
       waiting.delete(req.requestId);
       resolve(r);
     });
-    void emit(EV.captureAdd, req);
+    void emit(event, req);
   });
 }
 
@@ -207,7 +265,7 @@ async function submit() {
 
   busy = true;
   saveBtn.disabled = true;
-  const result = await send(req);
+  const result = await send(EV.captureAdd, req);
   busy = false;
   saveBtn.disabled = false;
   if (!result.ok) {
@@ -229,6 +287,7 @@ async function submit() {
 select.addEventListener("change", () => {
   draft.projectId = select.value;
   storeDraft();
+  renderTasks();
 });
 for (const [el, key] of [
   [whereEl, "where"],
@@ -248,7 +307,30 @@ form.addEventListener("submit", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
+  const ctrl = e.ctrlKey || e.metaKey;
+  const list = checks();
+  const at = list.indexOf(e.target as HTMLButtonElement);
+  if (ctrl && (e.key === "1" || e.key === "2")) {
+    e.preventDefault();
+    const radio = modes.querySelector<HTMLInputElement>(`input[data-mode=${e.key === "1" ? "checkpoint" : "task"}]`)!;
+    if (!radio.disabled && !radio.checked) radio.click();
+    else focusField();
+  } else if (ctrl && e.key.toLowerCase() === "p") {
+    e.preventDefault();
+    select.focus();
+  } else if (e.key === "ArrowDown" && !e.altKey && e.target === whereEl && whereEl.selectionStart === whereEl.value.length) {
+    // From the end of "Where I am", down goes on to "Next step".
+    e.preventDefault();
+    nextEl.focus();
+  } else if (e.key === "ArrowDown" && !e.altKey && e.target === fieldFor(draft.mode) && list.length) {
+    e.preventDefault();
+    list[0].focus();
+  } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && at >= 0) {
+    e.preventDefault();
+    const next = at + (e.key === "ArrowDown" ? 1 : -1);
+    if (next < 0) fieldFor(draft.mode).focus();
+    else list[Math.min(next, list.length - 1)].focus();
+  } else if (e.key === "Escape") {
     e.preventDefault();
     close();
   } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {

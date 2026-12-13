@@ -1,11 +1,11 @@
-import { h } from "../dom.ts";
-import { activeProjects, addTask, findProject, jarPebbles, todayTasks } from "../model.ts";
+import { confirmDialog, h } from "../dom.ts";
+import { activeProjects, addTask, clearCompletedToday, findProject, jarPebbles, todayTasks } from "../model.ts";
 import { mountJar } from "../fx/jar.ts";
 import { motionOK } from "../fx/effects.ts";
 import { sounds } from "../fx/sounds.ts";
 import { LEAVE_EVENT } from "../router.ts";
 import { topNav } from "./nav.ts";
-import { freshRewards, taskRow, TODAY_CLEARED } from "./tasks.ts";
+import { focusQuiet, freshRewards, hasTaskText, taskRow, TODAY_CLEARED } from "./tasks.ts";
 import { data, save } from "../store.ts";
 
 /** Project picked for tasks added in Today; "" means no project. Kept while the app runs. */
@@ -23,9 +23,14 @@ export function todayView(): HTMLElement {
   document.addEventListener(TODAY_CLEARED, onCleared);
   window.addEventListener(LEAVE_EVENT, () => document.removeEventListener(TODAY_CLEARED, onCleared), { once: true });
 
+  // Completed is folded each time Today opens, and stays as the user left it across redraws.
+  let completedOpen = false;
+
   const draw = (focus?: string) => {
     const tasks = todayTasks(data);
-    const open = tasks.filter((t) => !t.done).length;
+    const openTasks = tasks.filter((t) => !t.done);
+    const doneTasks = tasks.filter((t) => t.done);
+    const open = openTasks.length;
     const date = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
     // Keep a half-typed task (and the cursor) across redraws, e.g. after a completion animation.
@@ -56,7 +61,7 @@ export function todayView(): HTMLElement {
         class: "task-add task-add-today",
         onsubmit: (e: Event) => {
           e.preventDefault();
-          if (!input.value.trim()) return;
+          if (!hasTaskText(input.value)) return;
           addTask(data, pick || null, input.value, Date.now(), true);
           input.value = "";
           save();
@@ -67,13 +72,44 @@ export function todayView(): HTMLElement {
       input,
     );
 
+    const completed = h(
+      "details",
+      { class: "done-section", open: completedOpen },
+      h("summary", {}, `Completed (${doneTasks.length})`),
+      h("ul", { class: "task-list" }, doneTasks.map((t) => taskRow(t, { mode: "today", redraw: draw }))),
+      h(
+        "div",
+        { class: "row-end" },
+        h(
+          "button",
+          {
+            class: "btn btn-small btn-ghost clear-completed",
+            onclick: async () => {
+              const n = doneTasks.length;
+              const ok = await confirmDialog(
+                `Delete the ${n === 1 ? "completed task" : `${n} completed tasks`} for good? Today's jar keeps its pebbles.`,
+                "Clear completed",
+                true,
+              );
+              if (!ok) return;
+              clearCompletedToday(data);
+              save();
+              draw(".task-add input");
+            },
+          },
+          "Clear completed",
+        ),
+      ),
+    );
+    completed.addEventListener("toggle", () => (completedOpen = completed.open));
+
     main.replaceChildren(
       topNav("today"),
       h(
         "div",
         { class: "today-head" },
         h("h1", { class: "project-title" }, "Today"),
-        h("p", { class: "muted" }, date),
+        h("span", { class: "today-date muted" }, date),
       ),
       h(
         "div",
@@ -95,7 +131,8 @@ export function todayView(): HTMLElement {
                   { class: "muted small today-count" },
                   open === 0 ? "All done for today." : open === 1 ? "1 task left" : `${open} tasks left`,
                 ),
-                h("ul", { class: "task-list" }, tasks.map((t) => taskRow(t, { mode: "today", redraw: draw }))),
+                openTasks.length ? h("ul", { class: "task-list" }, openTasks.map((t) => taskRow(t, { mode: "today", redraw: draw }))) : null,
+                doneTasks.length ? completed : null,
               ],
         ),
         jarBox,
@@ -110,7 +147,7 @@ export function todayView(): HTMLElement {
       wobbleNext = false;
       jar.wobble();
     }
-    if (focus) main.querySelector<HTMLElement>(focus)?.focus();
+    if (focus) focusQuiet(main.querySelector<HTMLElement>(focus));
   };
 
   draw();

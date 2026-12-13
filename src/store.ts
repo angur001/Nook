@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { EV, type ProjectsPayload } from "./bridge.ts";
 import type { FxSettings } from "./fx/sounds.ts";
-import { activeProjects, type AppData, emptyData, localDate, parseData, pruneLooseDone } from "./model.ts";
+import { activeProjects, type AppData, emptyData, localDate, openTasksFor, parseData, pruneLooseDone } from "./model.ts";
 
 export type LoadResult =
   | { status: "ok"; data: string | null }
@@ -52,6 +52,11 @@ export function fxFromSettings(): FxSettings {
   return { animations: s.animationsOn, sound: s.soundOn, volume: s.volume };
 }
 
+function captureTasks(): ProjectsPayload["tasks"] {
+  const ids = [null, ...activeProjects(data).map((p) => p.id)];
+  return ids.flatMap((id) => openTasksFor(data, id).map((t) => ({ id: t.id, projectId: t.projectId, text: t.text, big: t.big })));
+}
+
 /** Sends the project list to the quick capture window. */
 export function publishProjects(): void {
   const payload: ProjectsPayload = {
@@ -60,6 +65,7 @@ export function publishProjects(): void {
     theme: data.settings.theme,
     projects: available ? activeProjects(data).map(({ id, name, color }) => ({ id, name, color })) : [],
     lastProjectId: data.settings.lastProjectId,
+    tasks: available ? captureTasks() : [],
   };
   void emit(EV.projects, payload);
 }

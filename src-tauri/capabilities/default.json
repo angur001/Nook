@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissions for the main and quick capture windows",
   "windows": ["main", "capture"],
-  "permissions": ["core:default", "core:window:allow-start-dragging", "core:window:allow-set-theme", "core:window:allow-theme"]
+  "permissions": ["core:default", "core:window:allow-start-dragging", "core:window:allow-set-theme", "core:window:allow-theme", "core:window:allow-set-size"]
 }

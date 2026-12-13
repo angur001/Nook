@@ -3,8 +3,10 @@ import { confirmDialog, h, toast } from "./dom.ts";
 import { route, setRenderer, type Route } from "./router.ts";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
-import { EV, type CaptureAdd, type CaptureResult } from "./bridge.ts";
-import { addCheckpoint, addTask, effectiveShortcut } from "./model.ts";
+import { EV, type CaptureAdd, type CaptureComplete, type CaptureResult } from "./bridge.ts";
+import { addCheckpoint, addTask, effectiveShortcut, findTask } from "./model.ts";
+import { completeWithRewards } from "./views/tasks.ts";
+import { setupKeys } from "./keys.ts";
 import {
   data,
   fxFromSettings,
@@ -122,10 +124,28 @@ function handleCapture(req: CaptureAdd) {
         r.name === "home"
           ? document.querySelector<HTMLElement>(`.project-card[data-id="${req.projectId}"]`)
           : r.name === "project"
-            ? document.querySelector<HTMLElement>(".history-item.latest")
+            ? document.querySelector<HTMLElement>(".history[open] .history-item.latest") ??
+              document.querySelector<HTMLElement>(".checkpoint-open")
             : null;
       if (card) fx.checkpointSaved(card, false);
     }
+  } catch (e) {
+    result = { requestId: req.requestId, ok: false, error: (e as Error).message };
+  }
+  void emit(EV.captureResult, result);
+}
+
+/** Ticks a task from the quick note window's list; the rewards run here, the pop plays there. */
+function handleCaptureComplete(req: CaptureComplete) {
+  let result: CaptureResult;
+  try {
+    if (!dataOk) throw new Error("Nook couldn't read its data file. Open Nook to fix it first.");
+    const t = findTask(data, req.taskId);
+    if (!t || t.done) throw new Error("That task is already done or gone.");
+    const r = completeWithRewards(t.id);
+    result = { requestId: req.requestId, ok: true, step: r.step, rewarded: r.rewarded };
+    const now = route();
+    if (now.name !== "project" || now.id === t.projectId) render(now);
   } catch (e) {
     result = { requestId: req.requestId, ok: false, error: (e as Error).message };
   }
@@ -142,6 +162,7 @@ async function start() {
   // Listen before loading so a capture window that loads first is still answered.
   await listen(EV.captureReady, () => publishProjects());
   await listen<CaptureAdd>(EV.captureAdd, (e) => handleCapture(e.payload));
+  await listen<CaptureComplete>(EV.captureComplete, (e) => handleCaptureComplete(e.payload));
   await listen(EV.quit, async () => {
     await saved();
     await invoke("quit_app");
@@ -164,6 +185,7 @@ async function start() {
   }
   fx.applyMotionClass();
   render(route());
+  setupKeys();
   const dogFooter = document.getElementById("dog")!;
   dogFooter.hidden = !data.settings.showDog;
   setupDog(dogFooter, { motionOK: fx.motionOK, surprisesOn: () => data.settings.surprisesOn });

@@ -12,10 +12,14 @@ import {
   type Checkpoint,
   type Project,
 } from "../model.ts";
-import { go, refresh } from "../router.ts";
+import { go, LEAVE_EVENT, refresh } from "../router.ts";
 import { data, save } from "../store.ts";
 import { projectTasksSection } from "./tasks.ts";
 import * as fx from "../fx/effects.ts";
+
+/** History is folded each time a project page opens; a redraw on the same page keeps it as the user left it. */
+let historyOpen = false;
+window.addEventListener(LEAVE_EVENT, () => (historyOpen = false));
 
 export function projectView(id: string): HTMLElement {
   const p = findProject(data, id);
@@ -70,7 +74,7 @@ export function projectView(id: string): HTMLElement {
       ),
     ),
     titleBlock(p),
-    checkpointForm(p),
+    checkpointButton(p),
     projectTasksSection(p),
     history(p),
   );
@@ -143,7 +147,17 @@ function checkpointFields(where = "", next = "") {
   return { whereEl, nextEl };
 }
 
-function checkpointForm(p: Project): HTMLElement {
+/** The wide "Save a checkpoint" button (also the C key). Opens the dialog. */
+function checkpointButton(p: Project): HTMLElement {
+  return h(
+    "button",
+    { class: "btn checkpoint-open", "aria-keyshortcuts": "C", onclick: () => openCheckpointDialog(p) },
+    "Save a checkpoint",
+    h("span", { class: "hint" }, "C"),
+  );
+}
+
+function openCheckpointDialog(p: Project) {
   const { whereEl, nextEl } = checkpointFields();
   const error = h("p", { class: "form-error", role: "alert" });
 
@@ -156,54 +170,65 @@ function checkpointForm(p: Project): HTMLElement {
     addCheckpoint(data, p.id, whereEl.value, nextEl.value);
     data.settings.lastProjectId = p.id;
     save();
+    dialog.close();
     refresh();
-    // Pulse the form card: it's where the user is looking (the new history entry may be below the fold).
-    fx.checkpointSaved(document.querySelector<HTMLElement>(".checkpoint-form"));
+    fx.checkpointSaved(document.querySelector<HTMLElement>(".checkpoint-open"));
   };
 
-  return h(
-    "form",
-    {
-      class: "card checkpoint-form",
-      onsubmit: (e: Event) => {
-        e.preventDefault();
-        submit();
-      },
-      onkeydown: (e: Event) => {
-        const k = e as KeyboardEvent;
-        if (k.key === "Enter" && (k.ctrlKey || k.metaKey)) {
-          k.preventDefault();
-          submit();
-        }
-      },
-      oninput: () => (error.textContent = ""),
-    },
-    h("h2", { class: "section-title" }, "Save a checkpoint"),
-    h("label", { class: "field" }, h("span", { class: "field-label" }, "Where I am"), whereEl),
-    h("label", { class: "field" }, h("span", { class: "field-label" }, "Next step"), nextEl),
-    error,
+  const dialog = h(
+    "dialog",
+    { class: "dialog checkpoint-dialog", "aria-label": "Save a checkpoint" },
     h(
-      "div",
-      { class: "row-end" },
-      h("span", { class: "hint" }, "Ctrl+Enter"),
-      h("button", { type: "submit", class: "btn btn-primary" }, "Save checkpoint"),
+      "form",
+      {
+        class: "checkpoint-form",
+        onsubmit: (e: Event) => {
+          e.preventDefault();
+          submit();
+        },
+        onkeydown: (e: Event) => {
+          const k = e as KeyboardEvent;
+          if (k.key === "Enter" && (k.ctrlKey || k.metaKey)) {
+            k.preventDefault();
+            submit();
+          }
+        },
+        oninput: () => (error.textContent = ""),
+      },
+      h("h2", { class: "section-title" }, "Save a checkpoint"),
+      h("label", { class: "field" }, h("span", { class: "field-label" }, "Where I am"), whereEl),
+      h("label", { class: "field" }, h("span", { class: "field-label" }, "Next step"), nextEl),
+      error,
+      h(
+        "div",
+        { class: "row-end" },
+        h("span", { class: "hint" }, "Ctrl+Enter save · Esc cancel"),
+        h("button", { type: "button", class: "btn btn-ghost", onclick: () => dialog.close() }, "Cancel"),
+        h("button", { type: "submit", class: "btn btn-primary" }, "Save checkpoint"),
+      ),
     ),
   );
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  whereEl.focus();
 }
 
 function history(p: Project): HTMLElement | null {
   if (p.checkpoints.length === 0) return null;
   const items = [...p.checkpoints].reverse();
-  return h(
-    "section",
-    { class: "history" },
-    h("h2", { class: "section-title" }, "History"),
+  const details = h(
+    "details",
+    { class: "history", open: historyOpen },
+    h("summary", { class: "section-title" }, `History (${items.length})`),
     h(
       "ol",
       { class: "history-list" },
       items.map((cp, i) => historyItem(p, cp, i === 0)),
     ),
   );
+  details.addEventListener("toggle", () => (historyOpen = details.open));
+  return details;
 }
 
 function historyItem(p: Project, cp: Checkpoint, isLatest: boolean): HTMLElement {

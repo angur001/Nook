@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
+import { CAPTURE_KEYS, MAIN_KEYS } from "../keys.ts";
 import { h, toast } from "../dom.ts";
 import * as fx from "../fx/effects.ts";
 import { DEFAULT_SHORTCUT, effectiveShortcut, localDate, shortcutFromKey, type Theme } from "../model.ts";
@@ -22,6 +24,7 @@ export function settingsView(): HTMLElement {
     reminderSection(),
     startupSection(),
     dataSection(),
+    aboutSection(),
   );
 }
 
@@ -392,4 +395,29 @@ function dataSection(): HTMLElement {
     h("div", { class: "row-start" }, openData, exportBtn),
     exported,
   );
+}
+
+// ---------- About ----------
+
+function keyTable(caption: string, keys: [string, string][]): HTMLElement {
+  return h(
+    "table",
+    { class: "key-table" },
+    h("caption", {}, caption),
+    h("tbody", {}, keys.map(([k, what]) => h("tr", {}, h("th", { scope: "row" }, h("kbd", {}, k)), h("td", {}, what)))),
+  );
+}
+
+function aboutSection(): HTMLElement {
+  const version = h("span", {}, "");
+  void getVersion().then((v) => (version.textContent = ` ${v}`));
+  const el = section(
+    "About",
+    h("p", { class: "muted small" }, "Nook", version, ". Remember where you stopped. Everything works from the keyboard; letter keys work when you're not typing in a field."),
+    keyTable(`Quick note (${effectiveShortcut(data.settings)})`, CAPTURE_KEYS),
+    keyTable("Main window", MAIN_KEYS),
+  );
+  el.id = "about";
+  el.tabIndex = -1;
+  return el;
 }
