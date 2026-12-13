@@ -53,6 +53,16 @@
   --jar: #b9a58f;
   --jar-glass: rgba(255, 255, 255, 0.2);
   --jar-shine: rgba(255, 255, 255, 0.85);
+  --plank: #c4a185;
+  --paper: #fffbf5;
+  --paper-row: #f6eddf;
+  --paper-line: #eadfcf;
+  --paper-shadow: 0 10px 30px rgba(62, 47, 40, 0.14);
+  --book-shadow: rgba(62, 47, 40, 0.28);
+  --book-cap: rgba(0, 0, 0, 0.18);
+  --spine-ink-dark: #23191a; /* = SPINE_INK in model.ts: lettering picked for AA on each project colour */
+  --spine-ink-light: #fff8ef;
+  --book-outline: var(--text);
   color-scheme: light;
 }
 
@@ -99,6 +109,9 @@
   --jar: #9c877a;
   --jar-glass: rgba(255, 251, 245, 0.07);
   --jar-shine: rgba(255, 251, 245, 0.35);
+  --plank: #6b4a38;
+  --paper-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --book-shadow: rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }
 
@@ -155,6 +168,17 @@ code {
 
 .page-narrow {
   max-width: 720px;
+}
+
+/* The header spans the whole frame and stays put on every page; everything under it (title row
+   and body) is one column centred in the window. */
+.page {
+  --column: 720px;
+}
+
+.page > :not(.page-header) {
+  max-width: var(--column);
+  margin-inline: auto;
 }
 
 .page-header {
@@ -312,63 +336,10 @@ code {
   padding: 18px 20px;
 }
 
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 18px;
-}
-
-.card-new {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-
-.card-new[hidden] {
-  display: none;
-}
-
-.project-card {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  cursor: pointer;
-  border-top: 5px solid var(--project-color);
-  transition: box-shadow 0.15s, transform 0.15s;
-  min-height: 150px;
-}
-
-.project-card:hover {
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-1px);
-}
-
-.project-card.dragging {
-  opacity: 0.5;
-}
-
-.project-card.drop-target {
-  outline: 2px dashed var(--project-color);
-  outline-offset: 3px;
-}
-
-.card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .card-title {
   font-size: 17px;
   font-weight: 800;
   overflow-wrap: anywhere;
-}
-
-.card-time {
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
 }
 
 /* Now / Next: pills in one column, texts aligned in the other. */
@@ -415,10 +386,6 @@ code {
 
 .label-now {
   background: var(--label-now);
-}
-
-.card-tasks {
-  font-size: 13px;
 }
 
 /* ---------- Project page ---------- */
@@ -956,22 +923,15 @@ kbd {
 
 /* ---------- Today ---------- */
 
-.today-body {
-  max-width: 860px;
-  display: flex;
-  gap: 20px;
-  align-items: flex-start;
-}
-
-.today-body > .card {
-  flex: 1;
-  min-width: 0;
-}
-
+/* Today's jar is fixed to the window's bottom-left corner, opposite the dog: it stays put while
+   the page scrolls, and clicks pass through it. */
 .today-jar {
-  flex: none;
-  width: 110px;
-  padding-top: 8px;
+  position: fixed;
+  left: 28px;
+  bottom: 12px;
+  z-index: 5;
+  width: 96px;
+  pointer-events: none;
 }
 
 /* The jar takes its colours from the theme. */
@@ -1365,16 +1325,319 @@ html::-webkit-scrollbar {
   cursor: default;
 }
 
-/* Project page: name and colours on the left of the title row, Archive / Delete on the right. */
+/* Project page: name and colours, then Archive / Delete right beside them. */
 .project-head {
   flex-wrap: wrap;
   align-items: center;
 }
 
 .project-actions {
-  margin-left: auto;
+  margin-left: 8px;
 }
 
-.project-body {
-  max-width: 720px;
+/* ---------- Projects: bookshelf (bookshelf-spec.md, look and timings from shelf-preview.html) ---------- */
+
+.page-shelf {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* Every row is exactly 310px high, so the plank lines up when books wrap. */
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0 10px;
+  padding-top: 40px;
+  background: linear-gradient(to bottom, transparent 294px, var(--plank) 294px 308px, transparent 308px) 0 0 / 100% 310px repeat-y
+    content-box;
+}
+
+.shelf-slot {
+  position: relative;
+  height: 294px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.shelf-slot.dragging {
+  opacity: 0.5;
+}
+
+/* The button is the hit area and never moves; only the spine inside it does (no hover flicker). */
+.book {
+  display: flex;
+  align-items: flex-end;
+  border: 0;
+  background: none;
+  padding: 0;
+  outline: none;
+  cursor: pointer;
+}
+
+.spine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 0;
+  border-radius: 10px 10px 3px 3px;
+  border-top: 10px solid var(--book-cap);
+  background: var(--project-color);
+  font-weight: 800;
+  font-size: 17px;
+  writing-mode: vertical-rl;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.26s ease-in-out,
+    box-shadow 0.26s ease-in-out,
+    filter 0.26s ease-in-out;
+}
+
+.spine.ink-dark {
+  color: var(--spine-ink-dark);
+}
+
+.spine.ink-light {
+  color: var(--spine-ink-light);
+}
+
+.spine-name {
+  max-height: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.book[aria-pressed="true"] .spine {
+  transform: translateY(-18px);
+  box-shadow: 0 14px 18px var(--book-shadow);
+  transition:
+    transform 0.22s var(--ease-pop),
+    box-shadow 0.22s,
+    filter 0.22s;
+}
+
+@media (hover: hover) {
+  .book[aria-pressed="false"]:hover .spine {
+    transform: translateY(-10px) rotate(-2deg);
+    box-shadow: 0 10px 14px var(--book-shadow);
+    filter: brightness(1.08);
+    transition:
+      transform 0.18s var(--ease-out),
+      box-shadow 0.18s var(--ease-out),
+      filter 0.18s;
+  }
+}
+
+.book[aria-pressed="false"]:focus-visible .spine {
+  transform: translateY(-10px) rotate(-2deg);
+  box-shadow: 0 10px 14px var(--book-shadow);
+}
+
+.book:focus-visible .spine {
+  outline: 3px solid var(--book-outline);
+  outline-offset: 3px;
+}
+
+
+/* Press: as specific as the hover rule above and after it, so it wins while hovered. */
+.book[aria-pressed]:active .spine {
+  transform: translateY(-6px) scale(0.98);
+  transition-duration: 0.08s;
+}
+
+.book[aria-pressed="true"]:active .spine {
+  transform: translateY(-16px) scale(0.98);
+}
+
+.shelf-slot.drop-target .spine {
+  outline: 2px dashed var(--book-outline);
+  outline-offset: 3px;
+}
+
+/* "Next: ..." above a closed book: in after 350ms of hover or focus, out at once. */
+.book-tag {
+  position: absolute;
+  left: 50%;
+  bottom: var(--tag-bottom);
+  transform: translate(-50%, 6px);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 6px 10px;
+  z-index: 2;
+  transition:
+    opacity 0.1s,
+    transform 0.1s;
+}
+
+@media (hover: hover) {
+  .book[aria-pressed="false"]:hover + .book-tag {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition:
+      opacity 0.15s ease-out 0.35s,
+      transform 0.15s var(--ease-out) 0.35s;
+  }
+}
+
+.book[aria-pressed="false"]:focus-visible + .book-tag {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition:
+    opacity 0.15s ease-out 0.35s,
+    transform 0.15s var(--ease-out) 0.35s;
+}
+
+.add-book {
+  width: 56px;
+  height: 190px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font-size: 26px;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.add-book:hover {
+  color: var(--terracotta);
+  border-color: var(--terracotta);
+}
+
+.shelf-empty {
+  text-align: center;
+  margin-top: 4px;
+}
+
+/* Animations off or "reduce motion": books hold still; the open one is outlined instead. */
+.no-motion .spine {
+  transform: none !important;
+}
+
+.no-motion .book[aria-pressed="true"] .spine {
+  outline: 3px solid var(--book-outline);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spine {
+    transform: none !important;
+  }
+
+  .book[aria-pressed="true"] .spine {
+    outline: 3px solid var(--book-outline);
+    outline-offset: 3px;
+  }
+}
+
+/* The open book: two paper pages side by side, stacked in a narrow window. */
+.open-book {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--paper);
+  color: var(--text);
+  border-radius: 6px 22px 22px 6px;
+  box-shadow: var(--paper-shadow);
+}
+
+.book-page {
+  flex: 1 1 320px;
+  min-width: 0;
+  padding: 26px 32px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.book-page + .book-page {
+  border-left: 2px solid var(--paper-line);
+}
+
+/* The pages wrap below about 696px (two 320px pages plus the frame padding): divide them across. */
+@media (max-width: 695px) {
+  .book-page + .book-page {
+    border-left: 0;
+    border-top: 2px solid var(--paper-line);
+  }
+}
+
+.book-title {
+  font-size: 22px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.book-summary {
+  font-size: 17px;
+}
+
+.book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.open-book .tasks {
+  margin-bottom: 0;
+}
+
+.open-book .tasks > .task-list .task {
+  background: var(--paper-row);
+}
+
+.open-book .task:hover,
+.open-book .task:focus-within {
+  background: var(--hover);
+}
+
+/* The pages are paper in both themes: in the dark theme they keep the light palette. */
+:root[data-theme="dark"] .open-book {
+  --card: #fffbf5;
+  --text: #3e2f28;
+  --muted: #6e5a50;
+  --terracotta: #a85a3c;
+  --terracotta-dark: #8e4a30;
+  --sage: #8fa583;
+  --sage-dark: #6f8a63;
+  --label-now: #5f7355;
+  --honey: #e3b566;
+  --rose: #d4a0a0;
+  --line: #eadfcf;
+  --danger: #9b3b2e;
+  --shadow: 0 1px 2px rgba(62, 47, 40, 0.06), 0 4px 14px rgba(62, 47, 40, 0.06);
+  --shadow-hover: 0 2px 4px rgba(62, 47, 40, 0.07), 0 8px 24px rgba(62, 47, 40, 0.09);
+  --input: #fff;
+  --hover: #fff7ec;
+  --sunken: #f1e6d6;
+  --chip: #f4ebde;
+  --note: #f6eddf;
+  --border-strong: #dccbb4;
+  --grip: #c9b8a4;
+  --check-border: #c2ad97;
+  --on-accent: #fff;
+  --on-honey: #3e2f28;
+  --honey-text: #9a6b12;
+  --honey-soft: rgba(227, 181, 102, 0.25);
+  --sun-strong: #c98d22;
+  --accent-soft: rgba(168, 90, 60, 0.08);
+  --danger-soft: rgba(155, 59, 46, 0.08);
+  --focus-ring: rgba(168, 90, 60, 0.15);
+  --strike: rgba(110, 90, 80, 0.5);
+  color-scheme: light;
 }

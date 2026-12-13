@@ -5,11 +5,12 @@ import { focusQuiet } from "./views/tasks.ts";
 
 export const MAIN_KEYS: [string, string][] = [
   ["Ctrl+1 / Ctrl+2 / Ctrl+3", "Projects / Today / Settings"],
-  ["N", "Add a task (project page, Today)"],
+  ["N", "Add a task (Projects, project page, Today)"],
   ["C", "Save a checkpoint (project page)"],
-  ["↑ ↓", "Move between tasks or project cards"],
+  ["← →", "Move between books on the shelf (Enter opens one)"],
+  ["↑ ↓", "Move between tasks"],
   ["Space", "Tick the focused task (hold for a big task)"],
-  ["Alt+↑ / Alt+↓", "Reorder"],
+  ["Alt+↑ / Alt+↓", "Reorder tasks (books: Alt+← / Alt+→)"],
   ["E or F2", "Edit the focused task / rename the project"],
   ["Delete", "Delete the focused task"],
   ["Esc", "Close a dialog or cancel an edit"],
@@ -21,6 +22,7 @@ export const CAPTURE_KEYS: [string, string][] = [
   ["Ctrl+P", "Pick the project (↑ ↓)"],
   ["↓ from the last field", "Move into the open tasks"],
   ["Space", "Tick the focused task (hold for a big task)"],
+  ["Enter (one-line field)", "Save and stay open"],
   ["Ctrl+Enter", "Save and close"],
   ["Esc", "Close"],
   ["!big at the start", "Make the new task big"],
@@ -31,15 +33,13 @@ const typing = (el: Element | null) =>
 
 const visible = (el: HTMLElement) => el.offsetParent !== null;
 
-/** Moves focus among the task checkboxes (or project cards on Home). */
+/** Moves focus among the task checkboxes. (Books on the shelf move with Left / Right, in home.ts.) */
 function moveFocus(delta: number): boolean {
   const active = document.activeElement as HTMLElement | null;
-  const onHome = route().name === "home";
-  const items = onHome
-    ? [...document.querySelectorAll<HTMLElement>(".project-card")]
-    : [...document.querySelectorAll<HTMLElement>("li.task .check")].filter(visible);
+  if (active?.closest(".book")) return false;
+  const items = [...document.querySelectorAll<HTMLElement>("li.task .check")].filter(visible);
   if (!items.length) return false;
-  const current = onHome ? active?.closest<HTMLElement>(".project-card") : active?.closest("li.task")?.querySelector<HTMLElement>(".check");
+  const current = active?.closest("li.task")?.querySelector<HTMLElement>(".check");
   const at = current ? items.indexOf(current) : -1;
   const next = at < 0 ? (delta > 0 ? 0 : items.length - 1) : Math.max(0, Math.min(items.length - 1, at + delta));
   focusQuiet(items[next]);

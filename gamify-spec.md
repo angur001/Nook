@@ -32,7 +32,7 @@ Make real progress feel satisfying. Rewards follow work (finishing tasks, saving
 - Unticking is always a single click.
 
 ## 4. Today's jar
-- Shown on the Today view.
+- Shown on the Today view, fixed to the window's bottom-left corner (opposite the dog), like the dog: it stays put while the page scrolls and clicks pass through it.
 - One pebble per task completed today. It empties at local midnight, also if the app stays open.
 - Build it from saved task data, so it survives a restart. Unticking removes the pebble.
 - After 40 pebbles it shows "+n".

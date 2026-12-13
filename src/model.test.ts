@@ -2,6 +2,12 @@
 import assert from "node:assert/strict";
 import {
   activeProjects,
+  newId,
+  bookSize,
+  contrastRatio,
+  shelfSelection,
+  SPINE_INK,
+  spineInk,
   addCheckpoint,
   archivedProjects,
   createProject,
@@ -527,4 +533,41 @@ test("the quick note lists a project's open tasks, or the open loose ones", () =
   const loose = addTask(d, null, "loose");
   assert.deepEqual(openTasksFor(d, p.id).map((t) => t.id), [a.id]);
   assert.deepEqual(openTasksFor(d, null).map((t) => t.id), [loose.id]);
+});
+
+test("book sizes stay in range and never change for a project", () => {
+  for (let i = 0; i < 500; i++) {
+    const id = newId();
+    const a = bookSize(id);
+    assert.ok(a.width >= 58 && a.width <= 72, `width ${a.width}`);
+    assert.ok(a.height >= 190 && a.height <= 230, `height ${a.height}`);
+    assert.deepEqual(bookSize(id), a);
+  }
+  const widths = new Set(Array.from({ length: 200 }, () => bookSize(newId()).width));
+  assert.ok(widths.size > 5, "sizes vary between projects");
+});
+
+test("the shelf opens the last selected book, else the most recently updated", () => {
+  const d = emptyData();
+  assert.equal(shelfSelection(d), null);
+  const a = createProject(d, "A", 1000);
+  const b = createProject(d, "B", 2000);
+  assert.equal(shelfSelection(d), b.id);
+  d.settings.shelfProjectId = a.id;
+  assert.equal(shelfSelection(d), a.id);
+  setArchived(d, a.id, true);
+  assert.equal(shelfSelection(d), b.id, "an archived book is not on the shelf");
+  d.settings.shelfProjectId = b.id;
+  deleteProject(d, b.id);
+  assert.equal(d.settings.shelfProjectId, null);
+  assert.equal(parseData(JSON.stringify({ schemaVersion: 2, projects: [], settings: {} })).settings.shelfProjectId, null);
+});
+
+test("spine names meet WCAG AA on every project colour", () => {
+  for (const c of PROJECT_COLORS) {
+    const ink = SPINE_INK[spineInk(c)];
+    assert.ok(contrastRatio(c, ink) >= 4.5, `${c} with ${ink}: ${contrastRatio(c, ink).toFixed(2)}`);
+  }
+  assert.equal(spineInk("#A85A3C"), "light");
+  assert.equal(spineInk("#E3B566"), "dark");
 });

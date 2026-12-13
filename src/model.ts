@@ -61,6 +61,8 @@ export interface Settings {
   /** Quick capture shortcut chosen by the user; null means DEFAULT_SHORTCUT. */
   shortcut: string | null;
   lastProjectId: string | null;
+  /** The book open on the Projects shelf (additive field: older files simply lack it). */
+  shelfProjectId: string | null;
   theme: Theme;
   /** The sleeping dog at the bottom of the main window. */
   showDog: boolean;
@@ -106,6 +108,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startAtLogin: false,
   shortcut: null,
   lastProjectId: null,
+  shelfProjectId: null,
   theme: "system",
   showDog: true,
   surprisesOn: true,
@@ -232,6 +235,7 @@ export function deleteProject(data: AppData, id: string): void {
   data.projects = data.projects.filter((x) => x.id !== id);
   data.tasks = data.tasks.filter((t) => t.projectId !== id);
   if (data.settings.lastProjectId === id) data.settings.lastProjectId = null;
+  if (data.settings.shelfProjectId === id) data.settings.shelfProjectId = null;
 }
 
 /**
@@ -249,6 +253,51 @@ export function moveProject(data: AppData, id: string, toIndex: number): void {
   // Write the new active order back into the active slots of the full list.
   let i = 0;
   data.projects = data.projects.map((p) => (p.archived ? p : active[i++]));
+}
+
+// ---------- Bookshelf ----------
+
+/** A book's size on the shelf, derived from the project ID so it never changes. */
+export function bookSize(id: string): { width: number; height: number } {
+  // FNV-1a: a small, stable string hash.
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return { width: 58 + (hash % 15), height: 190 + ((hash >>> 8) % 41) };
+}
+
+/** The book to open: the last one selected if it is still on the shelf, else the most recently updated. */
+export function shelfSelection(data: AppData): string | null {
+  const active = activeProjects(data);
+  const saved = data.settings.shelfProjectId;
+  if (saved && active.some((p) => p.id === saved)) return saved;
+  if (active.length === 0) return null;
+  return active.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a)).id;
+}
+
+/** Text colours for a spine. Keep in step with --spine-ink-dark / --spine-ink-light in styles.css. */
+export const SPINE_INK = { dark: "#23191A", light: "#FFF8EF" } as const;
+
+function luminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
+
+/** WCAG contrast ratio between two #RRGGBB colours. */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Dark or light lettering, whichever reads better on the project colour. */
+export function spineInk(color: string): "dark" | "light" {
+  return contrastRatio(color, SPINE_INK.dark) >= contrastRatio(color, SPINE_INK.light) ? "dark" : "light";
 }
 
 // ---------- Checkpoints ----------

@@ -103,3 +103,13 @@ body.capture-body {
   margin-top: auto;
 }
 
+
+/* "Task added" / "Checkpoint saved" after Enter; takes no room when empty. */
+.capture-saved {
+  margin: 0;
+  color: var(--muted);
+}
+
+.capture-saved:empty {
+  display: none;
+}

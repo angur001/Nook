@@ -157,7 +157,8 @@ function checkpointButton(p: Project): HTMLElement {
   );
 }
 
-function openCheckpointDialog(p: Project) {
+/** The checkpoint dialog; `pulse` is the element (CSS selector) that pulses once it is saved. */
+export function openCheckpointDialog(p: Project, pulse = ".checkpoint-open") {
   const { whereEl, nextEl } = checkpointFields();
   const error = h("p", { class: "form-error", role: "alert" });
 
@@ -172,7 +173,7 @@ function openCheckpointDialog(p: Project) {
     save();
     dialog.close();
     refresh();
-    fx.checkpointSaved(document.querySelector<HTMLElement>(".checkpoint-open"));
+    fx.checkpointSaved(document.querySelector<HTMLElement>(pulse));
   };
 
   const dialog = h(

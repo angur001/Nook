@@ -79,6 +79,9 @@ const taskEl = h("input", { class: "input", placeholder: "New task (start with !
 const checkpointFields = h("div", { class: "capture-fields" }, whereEl, nextEl);
 const taskFields = h("div", { class: "capture-fields" }, taskEl);
 const status = h("p", { class: "form-error", role: "alert" });
+/** Brief "saved" note after Enter saves and the window stays open. */
+const savedNote = h("p", { class: "hint capture-saved", role: "status" });
+let savedTimer = 0;
 /** The selected project's open tasks (or the loose ones), tickable. */
 const MAX_TASKS = 5;
 const taskList = h("ul", { class: "capture-task-list", "aria-label": "Open tasks" });
@@ -100,10 +103,11 @@ const form = h(
   taskFields,
   tasksBlock,
   status,
+  savedNote,
   h(
     "footer",
     { class: "row-end capture-footer" },
-    h("span", { class: "hint" }, "Ctrl+Enter save · Ctrl+1/2 type · Ctrl+P project · ↓ tasks"),
+    h("span", { class: "hint" }, "Enter save · Ctrl+Enter save and close · Ctrl+1/2 · Ctrl+P · ↓ tasks"),
     saveBtn,
   ),
 );
@@ -184,7 +188,7 @@ function fitWindow() {
   // Content ends at the lowest visible block (hidden ones measure 0); then a gap, the footer and
   // the frame's bottom padding.
   const footer = form.querySelector<HTMLElement>(".capture-footer")!;
-  const bottom = Math.max(...[checkpointFields, taskFields, tasksBlock, status].map((el) => el.getBoundingClientRect().bottom));
+  const bottom = Math.max(...[checkpointFields, taskFields, tasksBlock, status, savedNote].map((el) => el.getBoundingClientRect().bottom));
   const need = Math.ceil(bottom + 10 + footer.offsetHeight + 15);
   const want = Math.max(BASE_HEIGHT, need);
   // Compare with the real window, not a remembered value: a reload or hide/show must still fit.
@@ -272,7 +276,8 @@ function send(event: string, req: CaptureAdd | CaptureComplete): Promise<Capture
   });
 }
 
-async function submit() {
+/** Sends the entry to the main window. Enter keeps the window open for the next one; Ctrl+Enter and Save close it. */
+async function submit(closeAfter = true) {
   if (busy) return;
   const projectId = select.value;
   if (draft.mode === "checkpoint" && !projectId) return;
@@ -307,8 +312,22 @@ async function submit() {
     sounds.checkpoint(); // Keeps playing after the window hides.
   } else draft.task = "";
   storeDraft();
-  populate();
-  close();
+  if (closeAfter) {
+    populate();
+    close();
+    return;
+  }
+  // Stay open: empty the sent fields and carry on typing. The task list refreshes when the main
+  // window publishes the new data.
+  if (req.kind === "checkpoint") {
+    whereEl.value = nextEl.value = "";
+    whereEl.style.height = "";
+  } else taskEl.value = "";
+  savedNote.textContent = req.kind === "checkpoint" ? "Checkpoint saved" : "Task added";
+  clearTimeout(savedTimer);
+  savedTimer = window.setTimeout(() => (savedNote.textContent = ""), 2000);
+  focusField();
+  requestAnimationFrame(fitWindow);
 }
 
 // ---------- Events ----------
@@ -327,6 +346,7 @@ for (const [el, key] of [
     draft[key] = el.value;
     if (el === whereEl) requestAnimationFrame(fitWindow); // the textarea grows as you type
     status.textContent = "";
+    savedNote.textContent = "";
     storeDraft();
   });
 }
@@ -367,9 +387,9 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     void submit();
   } else if (e.key === "Enter" && (e.target === nextEl || e.target === taskEl)) {
-    // Enter in a one-line field saves too.
+    // Enter in a one-line field saves and keeps the window open for the next entry.
     e.preventDefault();
-    void submit();
+    void submit(false);
   }
 });
 

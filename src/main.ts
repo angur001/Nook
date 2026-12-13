@@ -118,11 +118,11 @@ function handleCapture(req: CaptureAdd) {
     // Show the new entry, unless the user is on another project's page (keep any half-typed text there).
     const r = route();
     if (r.name !== "project" || r.id === req.projectId) render(r);
-    // The capture window already played the chime; here the card just pulses if it's visible.
+    // The capture window already played the chime; here the book just pulses if it's visible.
     if (req.kind === "checkpoint" && document.visibilityState === "visible") {
       const card =
         r.name === "home"
-          ? document.querySelector<HTMLElement>(`.project-card[data-id="${req.projectId}"]`)
+          ? document.querySelector<HTMLElement>(`.shelf-slot[data-id="${req.projectId}"]`)
           : r.name === "project"
             ? document.querySelector<HTMLElement>(".history[open] .history-item.latest") ??
               document.querySelector<HTMLElement>(".checkpoint-open")

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Nook bookshelf preview</title>
+<style>
+:root{--bg:#231B18;--panel:#2E2420;--ink:#F3E6D6;--muted:#BFAC9C;--accent:#E0906C;--paper:#F3E6D6;--paper-ink:#3E2F28;
+--ease-out:cubic-bezier(.2,.8,.2,1);--ease-pop:cubic-bezier(.34,1.45,.64,1)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+main{max-width:900px;margin:0 auto;padding:32px 16px 140px}
+h1{margin:0 0 8px;font-size:32px}
+.shelf{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:0 10px;padding-top:40px;
+  background:linear-gradient(to bottom,transparent 294px,#6B4A38 294px 308px,transparent 308px) 0 0/100% 310px repeat-y content-box}
+/* every row is exactly 310px high, so the plank lines up when books wrap */
+.slot{position:relative;height:294px;margin-bottom:16px;display:flex;align-items:flex-end}
+.book{display:flex;align-items:flex-end;border:0;background:none;padding:0;outline:none}
+.spine{display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:14px 0;border-radius:10px 10px 3px 3px;
+  border-top:10px solid rgba(0,0,0,.18);color:#23191A;font-weight:800;font-size:17px;writing-mode:vertical-rl;transform-origin:50% 100%;
+  transition:transform .26s ease-in-out,box-shadow .26s ease-in-out,filter .26s ease-in-out}
+.spine span{max-height:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.book[aria-pressed=true] .spine{transform:translateY(-18px);box-shadow:0 14px 18px rgba(0,0,0,.4);transition:transform .22s var(--ease-pop),box-shadow .22s,filter .22s}
+@media (hover:hover){
+  .book[aria-pressed=false]:hover .spine{transform:translateY(-10px) rotate(-2deg);box-shadow:0 10px 14px rgba(0,0,0,.35);filter:brightness(1.08);
+    transition:transform .18s var(--ease-out),box-shadow .18s var(--ease-out),filter .18s}
+}
+.book[aria-pressed=false]:focus-visible .spine{transform:translateY(-10px) rotate(-2deg)}
+.book:focus-visible .spine{outline:3px solid var(--ink);outline-offset:3px}
+.book:active .spine{transform:translateY(-6px) scale(.98);transition-duration:.08s}
+.book[aria-pressed=true]:active .spine{transform:translateY(-16px) scale(.98)}
+.tag{position:absolute;left:50%;bottom:var(--tag);transform:translate(-50%,6px);opacity:0;pointer-events:none;white-space:nowrap;
+  background:var(--paper);color:var(--paper-ink);font-size:13px;font-weight:700;border-radius:8px;padding:6px 10px;z-index:2;
+  transition:opacity .1s,transform .1s}
+.book[aria-pressed=false]:hover+.tag,.book[aria-pressed=false]:focus-visible+.tag{opacity:1;transform:translate(-50%,0);
+  transition:opacity .15s ease-out .35s,transform .15s var(--ease-out) .35s}
+.add{width:56px;height:190px;border:2px dashed #5A4A41;border-radius:10px;background:none;color:var(--muted);font-size:26px;transition:color .15s,border-color .15s}
+.add:hover{color:var(--accent);border-color:var(--accent)}
+.open{margin-top:12px;display:flex;flex-wrap:wrap;background:var(--paper);color:var(--paper-ink);border-radius:6px 22px 22px 6px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.page{flex:1 1 320px;padding:26px 32px;min-width:0}
+.page+.page{border-left:2px solid #D9C6AE}
+.open h2{margin:0 0 14px}
+.label{display:inline-block;font-size:11px;font-weight:800;border-radius:99px;padding:2px 10px;background:#9DB48F;color:#1F2A1A}
+.label.next{background:var(--accent);color:#23191A}
+.page p{font-size:21px;margin:8px 0 16px}
+.still *{animation:none!important;transition:none!important}
+.still .spine{transform:none!important}
+.still .book[aria-pressed=true] .spine,.still .book:hover .spine{outline:3px solid var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.spine{transform:none!important}
+  .book[aria-pressed=true] .spine{outline:3px solid var(--ink)}}
+label.toggle{display:block;margin-top:20px;font-size:14px;color:var(--muted)}
+</style>
+<main>
+<h1>Projects</h1>
+<div class="shelf" role="group" aria-label="Projects"></div>
+<section class="open" aria-live="polite"></section>
+<label class="toggle"><input type="checkbox" id="anim" checked> Animations</label>
+</main>
+<script>
+const projects=[
+ {name:"Math study",color:"#E3B566",w:70,h:230,now:"Finished counting chapters",next:"Start probability",tasks:["Read chapter 1"]},
+ {name:"Side app",color:"#8FA583",w:58,h:200,now:"Quick note window works",next:"Test the shortcut",tasks:["Check the tray menu","Write the README"]},
+ {name:"Work report",color:"#D4A0A0",w:64,h:215,now:"Draft is half done",next:"Ask for the figures",tasks:["Send the email"]}];
+const shelf=document.querySelector(".shelf"),panel=document.querySelector(".open"),anim=document.getElementById("anim");
+const on=()=>anim.checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+let selected=0,run=0;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const books=projects.map((p,i)=>{
+  const slot=el("div","slot"),book=el("button","book"),spine=el("span","spine");
+  spine.style.cssText=`width:${p.w}px;height:${p.h}px;background:${p.color}`;
+  spine.append(el("span","",p.name));book.append(spine);
+  book.setAttribute("aria-label",p.name);
+  const tag=el("span","tag","Next: "+p.next);tag.style.setProperty("--tag",p.h+22+"px");
+  slot.append(book,tag);shelf.append(slot);
+  book.onclick=()=>select(i);
+  book.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const n=(i+d+projects.length)%projects.length;books.forEach((b,j)=>b.tabIndex=j===n?0:-1);books[n].focus()};
+  return book;
+});
+const addSlot=el("div","slot"),add=el("button","add","+");add.setAttribute("aria-label","New project");addSlot.append(add);shelf.append(addSlot);
+function fill(){
+  const p=projects[selected],left=el("div","page"),right=el("div","page");
+  left.append(el("h2","",p.name),el("span","label","NOW"),el("p","",p.now),el("span","label next","NEXT"),el("p","",p.next));
+  right.append(el("h2","","Tasks"),...p.tasks.map(t=>el("div","","▢  "+t)));
+  panel.replaceChildren(left,right);
+}
+async function select(i){
+  if(i===selected&&panel.firstChild)return;
+  selected=i;const mine=++run;
+  books.forEach((b,j)=>{b.setAttribute("aria-pressed",j===i);b.tabIndex=j===i?0:-1});
+  panel.getAnimations({subtree:true}).forEach(a=>a.cancel());
+  const pages=[...panel.children];
+  if(on()&&pages.length){
+    const outs=pages.map(x=>x.animate({opacity:[1,0]},{duration:90,fill:"forwards"}));
+    await Promise.all(outs.map(a=>a.finished.catch(()=>{})));
+    if(mine!==run)return;
+  }
+  fill();
+  if(on())[...panel.children].forEach(x=>x.animate({opacity:[0,1],transform:["translateY(8px)","none"]},{duration:220,easing:"cubic-bezier(.2,.8,.2,1)"}));
+}
+anim.onchange=()=>document.body.classList.toggle("still",!anim.checked);
+select(0);
+if(on())books.forEach((b,i)=>b.parentElement.animate({opacity:[0,1],transform:["translateY(-24px)","none"]},{duration:320,delay:i*40,easing:"cubic-bezier(.34,1.45,.64,1)",fill:"backwards"}));
+</script>

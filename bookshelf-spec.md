@@ -1,0 +1,60 @@
+# Nook: bookshelf Projects view
+
+Read `SPEC.md` and `gamify-spec.md` first. This replaces the project cards on the **Projects** tab only. All existing features and data must keep working.
+
+`shelf-preview.html` is the reference for look and motion. Reuse its CSS values. Its data and script are a demo: connect the real app data and match the app's existing components and theme.
+
+## 1. Layout
+- Same centred column as the Today view (720 px, decided with the owner over the 900 px first written here). The top bar stays as it is now.
+- From top to bottom: "Projects" title, shelf, open book.
+- Books are centred on the shelf and stand on a plank. With many projects they wrap onto further shelves (row height 310 px).
+- New projects are added with the dashed "+" slot after the last book (no "+ New project" button in the top bar: the owner removed it as redundant).
+- Leave 140 px free at the bottom so the dog never covers content. The jar stays on Today only.
+
+## 2. Books
+- Spine colour = project colour. Name written vertically, cut with "..." if too long.
+- Width 58 to 72 px and height 190 to 230 px, derived from the project ID so a book never changes size.
+- Order = project order. Drag to reorder, as cards did (if already built).
+
+## 3. Open book
+- Left page: name, NOW, NEXT, last updated, "+ Checkpoint".
+- Right page: open tasks with their checkboxes (same component and rewards as elsewhere), add-task field.
+- "Open project" leads to the existing full project view (history, rename, archive).
+- On start, show the last selected project, otherwise the most recently updated one.
+- No projects: empty shelf, the "+" slot and one line: "Add your first project".
+- Pages stack vertically in a narrow window.
+
+## 4. Motion
+| Moment | What happens | Duration | Easing |
+|---|---|---|---|
+| Hover in (closed book) | Up 10 px, tilt -2°, shadow, 8% brighter | 180 ms | `cubic-bezier(.2,.8,.2,1)` |
+| Hover out | Settles back | 260 ms | `ease-in-out` |
+| Hover, after 350 ms | "Next: ..." tag fades in above the book | 150 ms | ease-out |
+| Leaving | Tag disappears, no delay | 100 ms | default |
+| Press | Dips and shrinks to 98% | 80 ms | default |
+| Select | New book rises to 18 px with a small overshoot | 220 ms | `cubic-bezier(.34,1.45,.64,1)` |
+| Deselect | Previous book settles | 260 ms | `ease-in-out` |
+| Pages out | Fade out | 90 ms | default |
+| Pages in | Fade in, rise 8 px | 220 ms | `cubic-bezier(.2,.8,.2,1)` |
+| App start (once, not on tab change) | Books drop in, 40 ms apart | 320 ms each | overshoot |
+| New project | Its book drops into place | 320 ms | overshoot |
+
+Rules:
+- The hit area (the button) never moves; only the spine inside it does. This prevents hover flicker at the edges.
+- The selected book does not react further to hover and shows no tag.
+- Clicking quickly between books: the last click wins, nothing queues.
+- Hover effects only on devices with a mouse or trackpad (`@media (hover: hover)`).
+- Animate only `transform`, `opacity`, shadow and filter. No animation libraries, nothing loops.
+- Animations off or "reduce motion": no movement; the selected book gets an outline.
+- No sounds on hover.
+
+## 5. Keyboard
+- Tab reaches the shelf once; Left and Right move between books; Enter or Space selects.
+- Keyboard focus shows the same lift and tag as hover, plus a visible outline.
+
+## Done when
+- [ ] The column lines up with the Today view when switching tabs.
+- [ ] Moving the mouse slowly along a book's edge causes no flicker.
+- [ ] Every row of the motion table matches the preview.
+- [ ] 15 projects wrap cleanly and stay usable.
+- [ ] Everything works by keyboard and with animations off.
