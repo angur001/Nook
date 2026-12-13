@@ -304,7 +304,7 @@ export function projectTasksSection(p: Project): HTMLElement {
     const previous = section.querySelector<HTMLInputElement>(".task-add input");
     const input = h("input", {
       class: "input",
-      placeholder: "Add a task and press Enter (start with !big for a big one)",
+      placeholder: "Add a task and press Enter",
       "aria-label": "New task",
       maxlength: 300,
     });

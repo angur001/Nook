@@ -75,7 +75,7 @@ const modes = h(
 const whereEl = h("textarea", { class: "input textarea", rows: 3, placeholder: "Where I am", "aria-label": "Where I am" });
 autoGrow(whereEl);
 const nextEl = h("input", { class: "input", placeholder: "Next step", "aria-label": "Next step", maxlength: 300 });
-const taskEl = h("input", { class: "input", placeholder: "New task (start with !big for a big one)", "aria-label": "Task", maxlength: 300 });
+const taskEl = h("input", { class: "input", placeholder: "New task", "aria-label": "Task", maxlength: 300 });
 const checkpointFields = h("div", { class: "capture-fields" }, whereEl, nextEl);
 const taskFields = h("div", { class: "capture-fields" }, taskEl);
 const status = h("p", { class: "form-error", role: "alert" });
