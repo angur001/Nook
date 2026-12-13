@@ -171,12 +171,13 @@ export function homeView(): HTMLElement {
       "div",
       { class: "book-page" },
       h("h2", { class: "book-title" }, p.name),
+      // Now and Next are written on the page, on ruled lines.
       where || next
         ? h(
             "div",
-            { class: "card-summary book-summary" },
-            where ? [h("span", { class: "label label-now" }, "Now"), h("p", { class: "card-where" }, where.whereIAm)] : null,
-            next ? [h("span", { class: "label" }, "Next"), h("p", { class: "card-next" }, next)] : null,
+            { class: "book-notes" },
+            where ? h("p", { class: "book-note now" }, h("b", {}, "Now"), where.whereIAm) : null,
+            next ? h("p", { class: "book-note next" }, h("b", {}, "Next"), next) : null,
           )
         : h("p", { class: "muted" }, "No checkpoint yet."),
       h("p", { class: "muted small", title: new Date(p.updatedAt).toLocaleString() }, `Updated ${timeAgo(p.updatedAt)}`),
@@ -188,7 +189,9 @@ export function homeView(): HTMLElement {
       ),
     );
     const right = h("div", { class: "book-page" }, projectTasksSection(p));
-    openBook.replaceChildren(left, right);
+    // The cover is the project colour; the pages (with their bookmark) fade when switching books.
+    openBook.style.setProperty("--cover", p.color);
+    openBook.replaceChildren(h("div", { class: "book-pages" }, left, right, h("span", { class: "book-ribbon", "aria-hidden": "true" })));
   }
 
   fillBook();

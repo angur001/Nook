@@ -1,0 +1,161 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nook pixel open book test</title>
+<!-- Pixel open book test (demo, not app code): the selected project opens as a pixel book. Drawn in CSS
+     with whole 2px "art pixels", so it grows with the tasks and takes the project colour as its cover. -->
+<style>
+@font-face { font-family: "Silkscreen"; src: url("pixel/fonts/Silkscreen-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Silkscreen"; src: url("pixel/fonts/Silkscreen-Bold.ttf"); font-weight: 700; }
+
+/* Theme colours = src/styles.css. The pages are paper in both themes (bookshelf spec 3). */
+.theme {
+  --bg: #faf3e8; --text: #3e2f28; --muted: #6e5a50;
+  --paper: #fffbf5; --paper-row: #f6eddf; --paper-line: #eadfcf; --paper-shade: #dccbb4;
+  --ink: #3e2f28; --ink-soft: #6e5a50; --ink-now: #5f7355; --ink-next: #a85a3c;
+  --book-ink: #3e2f28;            /* the book's pixel outline */
+  --ribbon: #e3b566; --ribbon-dark: #c98d22;
+  --book-drop: #eadfcf;
+}
+.theme.dark { --bg: #221b17; --text: #f1e6d8; --muted: #bba99a; --book-drop: #171210; }
+body { margin: 0; font-family: "Silkscreen", sans-serif; background: #8a7a6e; }
+header.top { padding: 16px 24px 4px; color: #fff8ef; font-size: 12px; }
+header.top h1 { font-size: 18px; margin: 0 0 8px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.controls button { font: inherit; border: 0; padding: 6px 10px; cursor: pointer; color: #241a15; }
+.controls label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.theme { background: var(--bg); color: var(--text); padding: 28px 24px 48px; margin: 16px 24px; font-size: 12px; line-height: 1.6; }
+.theme > h2 { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
+.narrow .book { max-width: 420px; }
+
+/* ---------- The book ---------- */
+.book {
+  --u: 2px;                       /* one art pixel */
+  position: relative;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 8px 14px;          /* the cover shows round the pages, more at the bottom */
+  background: var(--cover);
+  /* Stepped pixel outline (corners stay open, like the cards), then a hard drop. */
+  box-shadow:
+    0 calc(-1 * var(--u)) 0 0 var(--book-ink), 0 var(--u) 0 0 var(--book-ink),
+    calc(-1 * var(--u)) 0 0 0 var(--book-ink), var(--u) 0 0 0 var(--book-ink),
+    0 calc(4 * var(--u)) 0 0 var(--book-drop),
+    inset 0 var(--u) 0 0 rgba(255, 255, 255, 0.28),            /* light top edge of the cover */
+    inset 0 calc(-2 * var(--u)) 0 0 rgba(0, 0, 0, 0.18);      /* shaded bottom edge */
+}
+.pages { display: flex; flex-wrap: wrap; position: relative; }
+.page {
+  flex: 1 1 300px;
+  min-width: 0;
+  position: relative;
+  padding: 22px 26px 26px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  color: var(--ink);
+  /* The fold: three hard bands of shade towards the middle. */
+  background: linear-gradient(to right, var(--paper) 0 calc(100% - 12px), var(--paper-row) calc(100% - 12px) calc(100% - 6px), var(--paper-line) calc(100% - 6px));
+  /* Page edges stacked at the bottom and on the outer side. */
+  box-shadow: 0 2px 0 0 var(--paper-shade), 0 4px 0 0 var(--paper), 0 6px 0 0 var(--paper-shade),
+    -2px 0 0 0 var(--paper-shade), -4px 2px 0 0 var(--paper);
+}
+.page.right {
+  background: linear-gradient(to left, var(--paper) 0 calc(100% - 12px), var(--paper-row) calc(100% - 12px) calc(100% - 6px), var(--paper-line) calc(100% - 6px));
+  box-shadow: 0 2px 0 0 var(--paper-shade), 0 4px 0 0 var(--paper), 0 6px 0 0 var(--paper-shade),
+    2px 0 0 0 var(--paper-shade), 4px 2px 0 0 var(--paper);
+}
+/* The crease between the pages. */
+.page.right::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--paper-shade); }
+/* Narrow window: the pages stack; the fold becomes a band between them. */
+.narrow .page, .narrow .page.right { flex-basis: 100%; background: var(--paper); box-shadow: -2px 0 0 0 var(--paper-shade), 2px 0 0 0 var(--paper-shade); }
+.narrow .page.right { box-shadow: 0 2px 0 0 var(--paper-shade), 0 4px 0 0 var(--paper), 0 6px 0 0 var(--paper-shade), -2px 0 0 0 var(--paper-shade), 2px 0 0 0 var(--paper-shade); }
+.narrow .page { padding-right: 34px; }
+.narrow .page.right::before { left: 0; right: 0; top: -1px; bottom: auto; width: auto; height: 2px; }
+
+/* The bookmark: a gold ribbon from the fold, out past the cover, with a notched end. */
+.ribbon {
+  position: absolute; left: calc(50% - 6px); top: -2px; width: 12px; height: calc(100% + 28px);
+  background: linear-gradient(to right, var(--ribbon) 0 8px, var(--ribbon-dark) 8px);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 6px), 0 100%);
+  pointer-events: none;
+}
+.narrow .ribbon { left: auto; right: 10px; }
+
+/* ---------- What is written on it ---------- */
+.title { font-size: 18px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+.title small { display: block; font-size: 10px; font-weight: 400; color: var(--ink-soft); margin-top: 2px; }
+/* Now / Next written on ruled lines, like notes: one rule every line. */
+.notes {
+  --lh: 24px;
+  margin: 4px 0 0;
+  line-height: var(--lh);
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--lh) - 2px), var(--paper-line) calc(var(--lh) - 2px) var(--lh));
+}
+.notes p { margin: 0; }
+.notes b { font-weight: 700; margin-right: 8px; }
+.notes .now b { color: var(--ink-now); }
+.notes .next b { color: var(--ink-next); }
+.notes p + p { margin-top: var(--lh); }
+.meta { color: var(--ink-soft); font-size: 10px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.btn { font: inherit; font-size: 11px; font-weight: 700; padding: 6px 12px; background: var(--paper); color: var(--ink); border: 0; cursor: pointer;
+  box-shadow: 0 -2px 0 0 var(--paper-shade), 0 2px 0 0 var(--paper-shade), -2px 0 0 0 var(--paper-shade), 2px 0 0 0 var(--paper-shade), 0 4px 0 0 var(--paper-shade); }
+.btn.ghost { box-shadow: none; text-decoration: underline 2px var(--paper-shade); text-underline-offset: 4px; }
+h3 { font-size: 13px; margin: 0; }
+.field { padding: 7px 10px; background: #fff; color: var(--ink-soft); font-size: 11px;
+  box-shadow: 0 -2px 0 0 var(--paper-line), 0 2px 0 0 var(--paper-line), -2px 0 0 0 var(--paper-line), 2px 0 0 0 var(--paper-line); }
+.task { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--paper-row); }
+.box { width: 14px; height: 14px; flex: none; background: #fff; box-shadow: 0 -2px 0 0 var(--paper-shade), 0 2px 0 0 var(--paper-shade), -2px 0 0 0 var(--paper-shade), 2px 0 0 0 var(--paper-shade); }
+.done { color: var(--ink-soft); font-size: 11px; }
+</style>
+
+<header class="top">
+  <h1>Nook: the open book as a pixel book</h1>
+  <div class="controls">
+    <span>Cover = project colour:</span>
+    <button style="background:#A85A3C;color:#fff" data-c="#A85A3C">Terracotta</button>
+    <button style="background:#8FA583" data-c="#8FA583">Sage</button>
+    <button style="background:#E3B566" data-c="#E3B566">Honey</button>
+    <button style="background:#D4A0A0" data-c="#D4A0A0">Rose</button>
+    <button style="background:#9DB0BC" data-c="#9DB0BC">Blue</button>
+    <button style="background:#B9A6C4" data-c="#B9A6C4">Lavender</button>
+    <label><input type="checkbox" id="narrow"> Narrow window (pages stack)</label>
+  </div>
+</header>
+<section class="theme light"><h2>Light theme</h2></section>
+<section class="theme dark"><h2>Dark theme</h2></section>
+
+<template id="book">
+  <article class="book">
+    <div class="pages">
+      <div class="page left">
+        <h2 class="title">Nook app<small>Updated 2 min ago</small></h2>
+        <div class="notes">
+          <p class="now"><b>Now</b>Pixel art is in the app; testing the jar and the shelf.</p>
+          <p class="next"><b>Next</b>Make the open book look like a real book.</p>
+        </div>
+        <div class="actions"><button class="btn">+ Checkpoint</button><button class="btn ghost">Open project</button></div>
+      </div>
+      <div class="page right">
+        <h3>Tasks</h3>
+        <div class="field">Add a task and press Enter</div>
+        <div class="task"><span class="box"></span>Draw the open book</div>
+        <div class="task"><span class="box"></span>Check it in the dark theme</div>
+        <div class="task"><span class="box"></span>Try a long project name</div>
+        <div class="done">&#9656; Done (4)</div>
+      </div>
+      <span class="ribbon"></span>
+    </div>
+  </article>
+</template>
+
+<script>
+for (const t of document.querySelectorAll(".theme")) t.append(document.getElementById("book").content.cloneNode(true));
+const cover = (c) => document.querySelectorAll(".book").forEach((b) => b.style.setProperty("--cover", c));
+cover("#A85A3C");
+document.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => cover(b.dataset.c)));
+const q = new URLSearchParams(location.search);
+if (q.get("c")) cover("#" + q.get("c"));
+document.getElementById("narrow").onchange = (e) => document.querySelectorAll(".theme").forEach((t) => t.classList.toggle("narrow", e.target.checked));
+if (q.has("narrow")) { document.getElementById("narrow").checked = true; document.querySelectorAll(".theme").forEach((t) => t.classList.add("narrow")); }
+</script>

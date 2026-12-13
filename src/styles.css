@@ -77,7 +77,12 @@
   --paper: #fffbf5;
   --paper-row: #f6eddf;
   --paper-line: #eadfcf;
-  --paper-shadow: 0 10px 30px rgba(62, 47, 40, 0.14);
+  --paper-shade: #dccbb4;
+  --book-ink: #3e2f28; /* the open book's pixel outline */
+  --cover-light: rgba(255, 255, 255, 0.28);
+  --cover-shade: rgba(0, 0, 0, 0.18);
+  --ribbon: #e3b566;
+  --ribbon-dark: #c98d22;
   --book-shadow: rgba(62, 47, 40, 0.28);
   --spine-ink-dark: #23191a; /* = SPINE_INK in model.ts: lettering picked for AA on each project colour */
   --spine-ink-light: #fff8ef;
@@ -128,7 +133,6 @@
   --sprite-rim: #f1e6d8;
   --plank-filter: brightness(0.62) saturate(0.9);
   --pixel-drop: #171210;
-  --paper-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   --book-shadow: rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }
@@ -1653,46 +1657,184 @@ html::-webkit-scrollbar {
   }
 }
 
-/* The open book: two paper pages side by side, stacked in a narrow window. */
+/* The open book: a pixel hardcover in the project colour (--cover, set by home.ts) round two paper
+   pages, with a fold in the middle and a gold bookmark. Whole 2px "art pixels"; stacked in a narrow
+   window. Look: docs/design/pixel-openbook-preview.html. */
 .open-book {
   margin-top: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  background: var(--paper);
+  padding: 8px 8px 14px;
+  background: var(--cover);
   color: var(--text);
-  border-radius: 6px 22px 22px 6px;
-  box-shadow: var(--paper-shadow);
+  box-shadow:
+    0 -2px 0 0 var(--book-ink),
+    0 2px 0 0 var(--book-ink),
+    -2px 0 0 0 var(--book-ink),
+    2px 0 0 0 var(--book-ink),
+    0 8px 0 0 var(--pixel-drop),
+    inset 0 2px 0 0 var(--cover-light),
+    inset 0 -4px 0 0 var(--cover-shade);
 }
 
+.open-book:empty {
+  display: none;
+}
+
+.book-pages {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* Each page darkens in hard bands towards the fold; page edges stack at the bottom and outer side. */
 .book-page {
+  position: relative;
   flex: 1 1 320px;
   min-width: 0;
-  padding: 26px 32px;
+  padding: 24px 30px 28px;
   display: grid;
   align-content: start;
   gap: 12px;
+  background: linear-gradient(
+    to right,
+    var(--paper) 0 calc(100% - 12px),
+    var(--paper-row) calc(100% - 12px) calc(100% - 6px),
+    var(--paper-line) calc(100% - 6px)
+  );
+  box-shadow:
+    0 2px 0 0 var(--paper-shade),
+    0 4px 0 0 var(--paper),
+    0 6px 0 0 var(--paper-shade),
+    -2px 0 0 0 var(--paper-shade),
+    -4px 2px 0 0 var(--paper);
 }
 
 .book-page + .book-page {
-  border-left: 2px solid var(--paper-line);
+  background: linear-gradient(
+    to left,
+    var(--paper) 0 calc(100% - 12px),
+    var(--paper-row) calc(100% - 12px) calc(100% - 6px),
+    var(--paper-line) calc(100% - 6px)
+  );
+  box-shadow:
+    0 2px 0 0 var(--paper-shade),
+    0 4px 0 0 var(--paper),
+    0 6px 0 0 var(--paper-shade),
+    2px 0 0 0 var(--paper-shade),
+    4px 2px 0 0 var(--paper);
 }
 
-/* The pages wrap below about 696px (two 320px pages plus the frame padding): divide them across. */
-@media (max-width: 695px) {
+/* The crease between the pages. */
+.book-page + .book-page::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--paper-shade);
+}
+
+/* The bookmark: a gold ribbon from the fold, out past the cover, with a notched end. */
+.book-ribbon {
+  position: absolute;
+  left: calc(50% - 6px);
+  top: -2px;
+  width: 12px;
+  height: calc(100% + 28px);
+  background: linear-gradient(to right, var(--ribbon) 0 8px, var(--ribbon-dark) 8px);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 6px), 0 100%);
+  pointer-events: none;
+}
+
+/* The pages wrap below about 712px (two 320px pages, the cover and the frame padding): they stack,
+   the fold becomes a line between them and the bookmark moves to the outer edge. */
+@media (max-width: 711px) {
+  .book-page,
   .book-page + .book-page {
-    border-left: 0;
-    border-top: 2px solid var(--paper-line);
+    background: var(--paper);
+    box-shadow:
+      -2px 0 0 0 var(--paper-shade),
+      2px 0 0 0 var(--paper-shade);
+    padding-right: 36px;
+  }
+
+  .book-page + .book-page {
+    box-shadow:
+      0 2px 0 0 var(--paper-shade),
+      0 4px 0 0 var(--paper),
+      0 6px 0 0 var(--paper-shade),
+      -2px 0 0 0 var(--paper-shade),
+      2px 0 0 0 var(--paper-shade);
+  }
+
+  .book-page + .book-page::before {
+    left: 0;
+    right: 0;
+    top: -1px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+
+  .book-ribbon {
+    left: auto;
+    right: 10px;
   }
 }
 
 .book-title {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
-.book-summary {
-  font-size: 14px;
+/* Now and Next, written on ruled lines like notes. */
+.book-notes {
+  --rule: 24px;
+  display: grid;
+  gap: var(--rule);
+  line-height: var(--rule);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--rule) - 2px),
+    var(--paper-line) calc(var(--rule) - 2px) var(--rule)
+  );
+}
+
+.book-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.book-note b {
+  margin-right: 8px;
+}
+
+.book-note.now b {
+  color: var(--label-now);
+}
+
+.book-note.next b {
+  color: var(--terracotta);
+}
+
+/* Buttons on the page are pixel too. */
+.open-book .book-actions .btn {
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow:
+    0 -2px 0 0 var(--paper-shade),
+    0 2px 0 0 var(--paper-shade),
+    -2px 0 0 0 var(--paper-shade),
+    2px 0 0 0 var(--paper-shade),
+    0 4px 0 0 var(--paper-shade);
+}
+
+.open-book .book-actions .btn-ghost {
+  box-shadow: none;
+  text-decoration: underline 2px var(--paper-shade);
+  text-underline-offset: 4px;
 }
 
 .book-actions {

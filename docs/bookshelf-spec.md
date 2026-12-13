@@ -24,6 +24,7 @@ Read `SPEC.md` and `gamify-spec.md` first. This replaces the project cards on th
 - On start, show the last selected project, otherwise the most recently updated one.
 - No projects: empty shelf, the "+" slot and one line: "Add your first project".
 - Pages stack vertically in a narrow window.
+- It is a pixel book (look: `docs/design/pixel-openbook-preview.html`): a hard cover in the project colour round the two pages, a fold between them, stacked page edges, and a gold ribbon bookmark. NOW and NEXT are written on ruled lines.
 - The pages are paper in both themes: the light card colour `#FFFBF5` with the light theme's text colours (the preview's `#F3E6D6` fails WCAG AA for terracotta and honey text).
 
 ## 4. Motion
