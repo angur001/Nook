@@ -8,7 +8,9 @@ A small desktop app that answers two questions:
 1. **Where was I** on this project?
 2. **What am I doing today?**
 
-It is used for code, studies and work. It must stay a single-purpose tool. If a feature is not in this document, do not add it.
+It is used for code, studies and work. It must stay a single-purpose tool. If a feature is not in the specs, do not add it.
+
+**The specs:** this file, `gamify-spec.md` (rewards) and `bookshelf-spec.md` (the Projects tab), all in `docs/`. The two others extend this one and win in their own area. Previews in `docs/design/` are demos for look and motion; where a preview and a spec differ, the spec wins.
 
 ## 2. Users and platforms
 
@@ -38,12 +40,12 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - The open book shows the latest "where I am" and the latest non-empty next step.
 - The latest checkpoint can be edited, to fix typos.
 - On the project page, "Save a checkpoint" is one wide button. Clicking it (or pressing `C`) opens a dialog with **Where I am** and **Next step**; `Ctrl+Enter` saves, `Esc` cancels.
-- The project page's **History** is folded by default every time the page opens (the header shows the count). It opens with one click or Enter.
+- The project page's **History** is folded by default every time the page opens (its heading shows the count). It opens with one click or Enter.
 
 ### 4.3 Tasks
 - Add (type and press Enter), edit, complete, undo, delete (no confirmation), reorder.
 - A task belongs to one project, or to none (a loose task, see Today).
-- Completed tasks move to a collapsed "Done" section.
+- Completed tasks move to a collapsed "Done" section (project page and the open book on Projects; Today has its own Completed section, see 4.4).
 - Typing `!big` at the start of a task (any case, followed by a space) creates it as a big task, and `!big` is removed from the text. This works wherever a task is added: project page, Today, quick capture. A task that is only `!big` is not added.
 
 ### 4.4 Today
@@ -51,7 +53,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - The Today view lists them across all projects.
 - Tasks can be added directly in Today, picking a project or "No project". Loose tasks (no project) live only in Today, carry over until completed or deleted, and are deleted rather than removed from Today.
 - Unfinished ones stay in Today until completed or removed by the user.
-- The header shows "Today" with the date right beside it on the same line (e.g. "Today · Sunday 13 December").
+- The title row shows "Today" with the date right beside it on the same line (e.g. "Today · Sunday 13 December").
 - Tasks completed today move to a **Completed (N)** section under the open tasks, folded by default, until midnight. Unticking one there puts it back in the open list.
 - Completed has a **Clear completed** button. It asks for confirmation, then deletes every task in that section (project and loose ones). Today's jar keeps its pebbles for the rest of the day: the pebbles of cleared tasks are stored in the data file (an additive field, no schema bump).
 - Ticking, deleting or removing a task never changes the scroll position.
@@ -101,17 +103,17 @@ The whole app works without a mouse. Single-letter shortcuts only apply when no 
 - Background warm cream `#FAF3E8`, cards `#FFFBF5`, text dark brown `#3E2F28`
 - Accents: terracotta `#A85A3C`, sage `#8FA583`, honey `#E3B566`, dusty rose `#D4A0A0`
 - Rounded corners, soft shadows, generous spacing, one friendly rounded font bundled locally
-- Layout: every page shares one header (logo, tabs, settings) that stays in the same place. Under it, the title row and the page body form one 720px column centred in the window (the Projects shelf too).
+- Layout: every page shares one top bar (logo, tabs, settings) that stays in the same place. Under it, the title row and the page body form one 720px column centred in the window (the Projects shelf too).
 - Light and dark themes (setting: Match system / Light / Dark, default Match system). The dark theme stays warm (cocoa browns, cream text, the same soft accents). Text must stay readable (WCAG AA contrast) in both.
 
-**The dog:** a small sleeping dog sits in the bottom-right corner of the main window (`src/dog.ts`). It is fixed to the window, not the page, like a game HUD: it stays put while the page scrolls. Pages leave enough room at the bottom that the end of a list can always scroll above it, and clicks pass through everything but the dog itself. Clicking it wakes it briefly (only when animations are allowed). It never covers content, never takes keyboard focus, holds still when Nook is not the active window or after 20 s without input, and can be hidden in Settings.
+**The dog:** a small sleeping dog sits in the bottom-right corner of the main window (`src/fx/dog.ts`). It is fixed to the window, not the page, like a game HUD: it stays put while the page scrolls. Pages leave enough room at the bottom that the end of a list can always scroll above it, and clicks pass through everything but the dog itself. Clicking it wakes it briefly (only when animations are allowed). It never covers content, never takes keyboard focus, holds still when Nook is not the active window or after 20 s without input, and can be hidden in Settings.
 
 **Rewards** (the part that should feel exciting). `gamify-spec.md` extends these (combo sounds, dog surprises, big tasks, Today's jar) and wins where the two differ:
 
 | Event | Animation | Sound |
 |---|---|---|
 | Task completed | Checkbox fills and bounces, a few warm confetti pieces, task slides to Done | Soft wooden "pop" |
-| Checkpoint saved | Card gently pulses, small leaf or sparkle | Gentle two-note chime |
+| Checkpoint saved | The checkpoint button (or, after a quick note, the project's book) gently pulses, small leaf or sparkle | Gentle two-note chime |
 | Today list cleared (every time the last open task is completed; not for an untick + re-tick) | Larger, short celebration with a warm message | Short rising melody |
 
 - Vary the pitch and particle pattern slightly so it does not get repetitive.

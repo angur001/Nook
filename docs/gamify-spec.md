@@ -6,6 +6,8 @@ Read `SPEC.md` first. This adds to it. Where the two differ on rewards, this fil
 Make real progress feel satisfying. Rewards follow work (finishing tasks, saving checkpoints), never just opening or clicking around the app.
 
 ## Assets provided
+These now live in `src/fx/`.
+
 | File | Contains |
 |---|---|
 | `sounds.ts` | All sounds, synthesised (no audio files) |
@@ -26,7 +28,7 @@ Make real progress feel satisfying. Rewards follow work (finishing tasks, saving
 - Never while the quick capture window is in use.
 
 ## 3. Big tasks and hold-to-complete
-- A task can be marked "big" with a small toggle. This adds `big: boolean` (default false) to the task data: update `schemaVersion` and migrate existing data.
+- A task can be marked "big" with a small toggle. It is stored as `big: boolean` on the task (default false; added in schema version 2).
 - A big task is completed by holding the checkbox for 0.6 s (mouse, Space or Enter). Releasing early cancels.
 - It gets a deeper sound, a larger burst and a larger pebble.
 - Unticking is always a single click.
@@ -34,7 +36,7 @@ Make real progress feel satisfying. Rewards follow work (finishing tasks, saving
 ## 4. Today's jar
 - Shown on the Today view, fixed to the window's bottom-left corner (opposite the dog), like the dog: it stays put while the page scrolls and clicks pass through it.
 - One pebble per task completed today. It empties at local midnight, also if the app stays open.
-- Build it from saved task data, so it survives a restart. Unticking removes the pebble.
+- Build it from saved data (today's completed tasks, plus the pebbles kept by **Clear completed**, see SPEC 4.4), so it survives a restart. Unticking removes the pebble.
 - After 40 pebbles it shows "+n".
 - Every time the Today list is cleared (the last open task completed, not an untick + re-tick): the jar wobbles and the rising melody plays.
 

@@ -4,7 +4,7 @@ Offline Tauri 2 desktop app, plain TS/HTML/CSS (Vite builds only). Users: the ow
 
 ## Rules
 - Ask before adding any dependency (npm or cargo). Tauri plugins: only global-shortcut, single-instance, notification, autostart.
-- No feature that isn't in SPEC.md. No network, telemetry or accounts.
+- No feature that isn't in the specs (`docs/`). No network, telemetry or accounts.
 - Edit files with Edit/Write or node, never PowerShell Get-Content/Set-Content (corrupts UTF-8).
 - Commit with `git commit -F <file>` (PowerShell splits quoted messages). Commit/push only when asked.
 - Colours are CSS variables with `:root[data-theme="dark"]` overrides: never hard-code one; keep both themes at WCAG AA.

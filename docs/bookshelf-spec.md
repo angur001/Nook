@@ -2,27 +2,28 @@
 
 Read `SPEC.md` and `gamify-spec.md` first. This replaces the project cards on the **Projects** tab only. All existing features and data must keep working.
 
-`design/shelf-preview.html` is the reference for look and motion. Reuse its CSS values. Its data and script are a demo: connect the real app data and match the app's existing components and theme.
+`design/shelf-preview.html` is the reference for look and motion. Reuse its sizes and timings. Its data and script are a demo: connect the real app data and match the app's existing components and theme. Where it differs from this file, this file wins: the preview's press state is overridden by its hover state (the table below is right), and its colours are replaced by theme colours (see 2 and 3).
 
 ## 1. Layout
-- Same centred column as the Today view (720 px, decided with the owner over the 900 px first written here). The top bar stays as it is now.
+- Same centred 720 px column as every other page (SPEC 5), so it lines up with Today. The top bar stays as it is.
 - From top to bottom: "Projects" title, shelf, open book.
 - Books are centred on the shelf and stand on a plank. With many projects they wrap onto further shelves (row height 310 px).
 - New projects are added with the dashed "+" slot after the last book (no "+ New project" button in the top bar: the owner removed it as redundant).
-- Leave 140 px free at the bottom so the dog never covers content. The jar stays on Today only.
+- Leave at least 140 px free at the bottom so the dog never covers content. The jar stays on Today only.
 
 ## 2. Books
-- Spine colour = project colour. Name written vertically, cut with "..." if too long.
+- Spine colour = project colour. Name written vertically, cut with "..." if too long, in dark or light lettering, whichever meets WCAG AA on that colour.
 - Width 58 to 72 px and height 190 to 230 px, derived from the project ID so a book never changes size.
-- Order = project order. Drag to reorder, as cards did (if already built).
+- Order = project order. Drag, or `Alt+←` / `Alt+→`, to reorder.
 
 ## 3. Open book
 - Left page: name, NOW, NEXT, last updated, "+ Checkpoint".
-- Right page: open tasks with their checkboxes (same component and rewards as elsewhere), add-task field.
+- Right page: the project's task section, as on the project page: add-task field, open tasks with their checkboxes (same component and rewards as elsewhere) and the folded Done section.
 - "Open project" leads to the existing full project view (history, rename, archive).
 - On start, show the last selected project, otherwise the most recently updated one.
 - No projects: empty shelf, the "+" slot and one line: "Add your first project".
 - Pages stack vertically in a narrow window.
+- The pages are paper in both themes: the light card colour `#FFFBF5` with the light theme's text colours (the preview's `#F3E6D6` fails WCAG AA for terracotta and honey text).
 
 ## 4. Motion
 | Moment | What happens | Duration | Easing |
