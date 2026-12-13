@@ -19,6 +19,7 @@ Shared palette: `palette.png` (20 colours: the theme colours from `src/styles.cs
 
 Not generated:
 - Pebbles are drawn in code (6x4 art pixels, outline, highlight) so they keep jar.ts's five colours.
+- The easter egg's heart (11x10 art pixels, `fx/dog-host.ts`) is placed pixel by pixel in code, coloured from the theme variables (`--terracotta-dark` outline, `--terracotta` fill, `--rose` shine). The dog's hop reuses sheet frame 7 drawn 2-3 art pixels higher, then the yawn's smile (16-18).
 - Heading font: Silkscreen (SIL OFL 1.1), from github.com/google/fonts, in `fonts/` with its licence. Pixelify Sans was compared and dropped (its 5 reads as an S).
 
 Owner's verdict on the style test (2026-12-13): Silkscreen headings, keep the light rim round sprites in dark, keep this dog for now.

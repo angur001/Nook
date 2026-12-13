@@ -30,3 +30,39 @@ export function createRewards(random: () => number = Math.random) {
     },
   };
 }
+
+// ---------- Easter egg for Walae (SPEC.md, "The dog") ----------
+
+/** Notes the dog shows after a quick run of pets. Written by the owner for Walae. */
+export const WALAE_NOTES = [
+  "Proud of you poopiesh",
+  "You are doing great today babish",
+  "Keep going babish you're the best",
+  "You can do anything you want babish",
+  "Love you Waloua, keep going",
+  "Best Waloua Everrr",
+  "Zgay ela lkliyeb mskin :(",
+  "I'm always with you poopiesh",
+];
+export const PET_CLICKS = 5;
+export const PET_WINDOW_MS = 2000;
+
+/** Counts clicks on the dog: true on the PET_CLICKS-th click within PET_WINDOW_MS, then starts over. */
+export function createPetCounter() {
+  let clicks: number[] = [];
+  return {
+    click(now = Date.now()): boolean {
+      clicks = [...clicks.filter((t) => now - t < PET_WINDOW_MS), now];
+      if (clicks.length < PET_CLICKS) return false;
+      clicks = [];
+      return true;
+    },
+  };
+}
+
+/** A note index other than the last one shown, so the same note never comes twice in a row. */
+export function pickNote(last: number | null, random: () => number = Math.random, count = WALAE_NOTES.length): number {
+  if (count < 2 || last === null || last < 0 || last >= count) return Math.floor(random() * count);
+  const i = Math.floor(random() * (count - 1));
+  return i >= last ? i + 1 : i;
+}

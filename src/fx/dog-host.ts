@@ -1,4 +1,5 @@
-// Hosts the pixel dog (dog.ts) in the main window: mounting, the sleeping loop and surprises.
+// Hosts the pixel dog (dog.ts) in the main window: mounting, the sleeping loop, surprises and
+// the easter egg for Walae (a quick run of pets: a hop, a rising heart and a note).
 //
 // The sleeping loop (breathing, drifting z's) runs on a slow timer: a frame every 250 ms costs about
 // 1.5% of a core without the GPU, where an endless CSS loop cost 18-38%. Moves (wake-up, tilt, yawn)
@@ -6,7 +7,7 @@
 import { Window } from "@tauri-apps/api/window";
 import { mountDog } from "./dog.ts";
 import { sounds } from "./sounds.ts";
-import type { Surprise } from "./rewards.ts";
+import { createPetCounter, pickNote, WALAE_NOTES, type Surprise } from "./rewards.ts";
 
 const FPS = 4;
 const IDLE_MS = 20_000;
@@ -55,6 +56,79 @@ function sleepingLoop(d: Dog) {
   };
 }
 
+// ---------- Easter egg ----------
+
+/** The heart, one character per art pixel: X outline, o fill, h shine. Drawn at 2x like the dog. */
+const HEART = [
+  " XXX   XXX ",
+  "XoooX XoooX",
+  "XohooXooooX",
+  "XohoooooooX",
+  "XoooooooooX",
+  " XoooooooX ",
+  "  XoooooX  ",
+  "   XoooX   ",
+  "    XoX    ",
+  "     X     ",
+];
+const HEART_INK: Record<string, string> = { X: "--terracotta-dark", o: "--terracotta", h: "--rose" };
+const NOTE_MS = 4500;
+
+/** A pixel heart on a canvas (sharp at any display scale), in the current theme's colours. */
+function pixelHeart(): HTMLElement {
+  const canvas = document.createElement("canvas");
+  canvas.className = "dog-heart sprite sprite-rim";
+  canvas.width = HEART[0].length;
+  canvas.height = HEART.length;
+  canvas.setAttribute("aria-hidden", "true");
+  const ctx = canvas.getContext("2d")!;
+  const css = getComputedStyle(document.documentElement);
+  HEART.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      if (!HEART_INK[c]) return;
+      ctx.fillStyle = css.getPropertyValue(HEART_INK[c]).trim();
+      ctx.fillRect(x, y, 1, 1);
+    }),
+  );
+  return canvas;
+}
+
+let lastNote: number | null = null;
+
+/** Hop, heart and note. The note and sound play even with animations off; the movement doesn't. */
+function petReward(footer: HTMLElement, tricks: Dog, motion: boolean) {
+  const i = pickNote(lastNote);
+  lastNote = i;
+  footer.querySelectorAll(".dog-note, .dog-heart").forEach((el) => el.remove());
+  const note = document.createElement("p");
+  note.className = "dog-note";
+  note.setAttribute("role", "status");
+  note.textContent = WALAE_NOTES[i];
+  footer.append(note);
+  sounds.love();
+  if (motion) {
+    tricks.pet();
+    const heart = pixelHeart();
+    footer.append(heart);
+    // 2px steps, like the art; a one-off, not a loop.
+    heart
+      .animate(
+        [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-26px)", opacity: 1, offset: 0.7 }, { transform: "translateY(-36px)", opacity: 0 }],
+        { duration: 1400, easing: "steps(18)", fill: "forwards" },
+      )
+      .finished.then(() => heart.remove(), () => heart.remove());
+    note.animate({ opacity: [0, 1] }, { duration: 160, easing: "steps(4)" });
+  }
+  setTimeout(() => {
+    if (!note.isConnected) return;
+    if (!motion) return note.remove();
+    note.animate({ opacity: [1, 0] }, { duration: 300, easing: "steps(4)", fill: "forwards" }).finished.then(
+      () => note.remove(),
+      () => note.remove(),
+    );
+  }, NOTE_MS);
+}
+
 interface DogOptions {
   /** Animations allowed (app setting and system "reduce motion"). */
   motionOK: () => boolean;
@@ -70,6 +144,10 @@ export function setupDog(footer: HTMLElement, opts: DogOptions) {
   // Never in the Tab order, and a click doesn't pull focus out of a field being typed in.
   button.tabIndex = -1;
   button.addEventListener("mousedown", (e) => e.preventDefault());
+  const pets = createPetCounter();
+  button.addEventListener("click", () => {
+    if (pets.click()) petReward(footer, tricks, opts.motionOK());
+  });
 
   dog = { footer, tricks, opts };
   const loop = sleepingLoop(tricks);

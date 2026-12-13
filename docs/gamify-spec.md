@@ -14,7 +14,7 @@ These now live in `src/fx/`.
 | `rewards.ts` | Combo and surprise rules |
 | `check.ts` | Checkbox with particle burst and hold-to-complete |
 | `jar.ts` | Today's jar and pebble drop (pixel art) |
-| `dog.ts` | Pixel dog: sleep, wake on click, head tilt, yawn. `mountDog` returns `{ element, busy, pose, z, tilt, yawn }` |
+| `dog.ts` | Pixel dog: sleep, wake on click, head tilt, yawn. `mountDog` returns `{ element, busy, pose, z, tilt, yawn, pet }` (pet: the easter egg's hop, SPEC.md) |
 
 `design/rewards-preview.html` shows them working together; it is a demo, not app code. Adapt colours to the app theme, keep the behaviour.
 

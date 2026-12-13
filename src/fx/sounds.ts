@@ -89,6 +89,16 @@ export const sounds = {
   surprise() {
     [1046.5, 1318.5, 1568].forEach((f, i) => tone(f, i * 0.07, 0.25, "sine", 0.14));
   },
+  /** Easter egg (a run of pets): two soft heartbeats, then a warm rising sparkle. */
+  love() {
+    for (const at of [0, 0.42]) {
+      tone(95, at, 0.13, "sine", 0.5, 60);
+      tone(80, at + 0.15, 0.17, "sine", 0.4, 52);
+    }
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.85 + i * 0.09, 0.5, "triangle", 0.16));
+    tone(1568, 1.35, 0.7, "sine", 0.08);
+    tone(2093, 1.45, 0.6, "sine", 0.05);
+  },
   /** Rising melody when the Today list is cleared. */
   allDone() {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.12, 0.6, "triangle", 0.22));

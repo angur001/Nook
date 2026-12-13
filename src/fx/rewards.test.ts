@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COMBO_WINDOW_MS, createRewards, SURPRISE_COOLDOWN } from "./rewards.ts";
+import { COMBO_WINDOW_MS, createPetCounter, createRewards, pickNote, PET_WINDOW_MS, SURPRISE_COOLDOWN, WALAE_NOTES } from "./rewards.ts";
 
 const MIN = 60_000;
 
@@ -37,4 +37,27 @@ test("surprises: about 12%, and at least 3 completions between two surprises", (
   for (let i = 0; i < 6; i++) kinds.push(String(r.taskDone(i * MIN).surprise));
   assert.deepEqual(kinds, ["tilt", "null", "null", "null", "null", "yawn"]);
   assert.equal(seq.length, 0, "no extra random calls during the cooldown");
+});
+
+test("easter egg: five clicks within two seconds, then it starts over", () => {
+  const p = createPetCounter();
+  const hits = [0, 300, 600, 900, 1200, 1500].map((t) => p.click(t));
+  assert.deepEqual(hits, [false, false, false, false, true, false]);
+  const slow = createPetCounter();
+  assert.deepEqual([0, 600, 1200, 1800, 2400].map((t) => slow.click(t)), [false, false, false, false, false], "the first click is too old by the fifth");
+  assert.equal(slow.click(2400 + PET_WINDOW_MS - 1), false);
+});
+
+test("easter egg: a note is never the same twice in a row, and every note can come", () => {
+  const n = WALAE_NOTES.length;
+  const seen = new Set<number>();
+  for (let last = 0; last < n; last++)
+    for (let k = 0; k < n - 1; k++) {
+      const i = pickNote(last, () => k / (n - 1));
+      assert.notEqual(i, last);
+      assert.ok(i >= 0 && i < n);
+      seen.add(i);
+    }
+  assert.equal(seen.size, n);
+  assert.equal(pickNote(null, () => 0.999), n - 1);
 });

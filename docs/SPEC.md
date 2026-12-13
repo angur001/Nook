@@ -110,6 +110,8 @@ The whole app works without a mouse. Single-letter shortcuts only apply when no 
 
 **The dog:** a small sleeping pixel golden retriever puppy sits in the bottom-right corner of the main window (`src/fx/dog.ts`). It is fixed to the window, not the page, like a game HUD: it stays put while the page scrolls. Pages leave enough room at the bottom that the end of a list can always scroll above it, and clicks pass through everything but the dog itself. Clicking it wakes it briefly (only when animations are allowed). It never covers content, never takes keyboard focus, holds still when Nook is not the active window or after 20 s without input, and can be hidden in Settings.
 
+**Easter egg for Walae** (owner request, December 2026; everyone can find it): clicking the dog 5 times within 2 s makes it hop twice and smile while a pixel heart rises above its head, a soft heartbeat-and-sparkle sound plays (synthesised, like every Nook sound), and a speech bubble with stepped pixel edges shows one of the owner's notes for about 4.5 s, never the same note twice in a row. The notes are `WALAE_NOTES` in `src/fx/rewards.ts`. With animations off or "reduce motion" on, only the note and the sound play. It ignores the dog surprises setting, since it only happens when asked for.
+
 **Rewards** (the part that should feel exciting). `gamify-spec.md` extends these (combo sounds, dog surprises, big tasks, Today's jar) and wins where the two differ:
 
 | Event | Animation | Sound |

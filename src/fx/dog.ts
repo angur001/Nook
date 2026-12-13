@@ -1,5 +1,5 @@
 // Nook dog: a pixel golden retriever (art: docs/design/pixel/manifest.md). It sleeps, wakes on a
-// click, and has two surprises (tilt, yawn). Every frame is drawn on a canvas from one sprite
+// click, and has two surprises (tilt, yawn) and a happy hop for the easter egg (pet). Every frame is drawn on a canvas from one sprite
 // sheet and stepped by timers: no CSS animation, so it stays cheap without the GPU.
 // dog-host.ts plays the sleeping loop through pose().
 
@@ -10,7 +10,8 @@ const H = 64;
 
 /** Sheet cells: 0 asleep, 1-8 waking (4 a glance, 7 awake, 8 drowsy), 9-12 head tilt, 13-18 yawn. */
 const ASLEEP = 0;
-type Step = [frame: number, ms: number];
+/** dy: whole art pixels up (negative) for a hop. */
+type Step = [frame: number, ms: number, dy?: number];
 const MOVES = {
   // About 3 s, like the earlier wake-up: eyes open, head up, a glance, a drowsy blink, back to sleep.
   awake: [[1, 150], [2, 150], [3, 150], [4, 450], [3, 200], [5, 200], [6, 150], [7, 450], [8, 120], [7, 500], [8, 300], [1, 250]],
@@ -18,6 +19,8 @@ const MOVES = {
   tilt: [[2, 120], [3, 120], [6, 120], [7, 250], [9, 150], [10, 200], [9, 120], [11, 150], [12, 900], [11, 150], [7, 400], [8, 200], [1, 200]],
   // Yawns without waking: mouth wide, a smile, settles.
   yawn: [[13, 200], [14, 180], [15, 700], [16, 300], [17, 200], [18, 200]],
+  // Easter egg: wide awake, two little hops, a big smile, back to sleep.
+  pet: [[7, 120], [7, 70, -2], [7, 110, -3], [7, 70, -2], [7, 110], [7, 70, -2], [7, 110, -3], [7, 70, -2], [7, 250], [16, 900], [17, 200], [18, 250], [8, 300], [1, 250]],
 } satisfies Record<string, Step[]>;
 export type Move = keyof typeof MOVES;
 
@@ -48,10 +51,12 @@ export function mountDog(parent: HTMLElement, animationsOn: () => boolean = () =
   let ready = false;
   let breath = 0;
   let playing: Move | null = null;
+  let stepTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const draw = (frame: number) => {
+  const draw = (frame: number, dy = 0) => {
     if (!ready) return;
     ctx.clearRect(0, 0, W, H);
+    if (dy) return ctx.drawImage(sheet, frame * W, 0, W, H, 0, dy, W, H);
     if (frame === ASLEEP && breath) {
       ctx.drawImage(sheet, 0, BREATH_ROW, W, H - BREATH_ROW, 0, BREATH_ROW, W, H - BREATH_ROW);
       ctx.drawImage(sheet, 0, 0, W, BREATH_ROW, 0, 1, W, BREATH_ROW);
@@ -65,10 +70,14 @@ export function mountDog(parent: HTMLElement, animationsOn: () => boolean = () =
   };
   sheet.src = SHEET;
 
-  /** Plays a move unless one is running, animations are off or the system asks for less motion. */
-  const play = (name: Move): boolean => {
+  /**
+   * Plays a move unless one is running (`interrupt` stops it instead), animations are off or the
+   * system asks for less motion.
+   */
+  const play = (name: Move, interrupt = false): boolean => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (playing || !animationsOn() || still || !ready) return false;
+    if ((playing && !interrupt) || !animationsOn() || still || !ready) return false;
+    clearTimeout(stepTimer);
     playing = name;
     button.classList.add("busy");
     const steps = MOVES[name];
@@ -80,9 +89,9 @@ export function mountDog(parent: HTMLElement, animationsOn: () => boolean = () =
         draw(ASLEEP);
         return;
       }
-      const [frame, ms] = steps[i++];
-      draw(frame);
-      setTimeout(next, ms);
+      const [frame, ms, dy] = steps[i++];
+      draw(frame, dy);
+      stepTimer = setTimeout(next, ms);
     };
     next();
     return true;
@@ -102,5 +111,7 @@ export function mountDog(parent: HTMLElement, animationsOn: () => boolean = () =
     z: [z1, z2] as const,
     tilt: () => play("tilt"),
     yawn: () => play("yawn"),
+    /** The easter egg's hop: cuts short the wake-up the first clicks started. */
+    pet: () => play("pet", true),
   };
 }

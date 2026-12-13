@@ -1074,6 +1074,66 @@ kbd {
   visibility: hidden;
 }
 
+/* Easter egg (fx/dog-host.ts): a pixel heart (11x10 art pixels at 2x) rises above the dog's head,
+   and a note shows in a speech bubble. Neither catches clicks. */
+.dog-heart {
+  position: absolute;
+  right: 76px;
+  bottom: 120px;
+  width: 22px;
+  height: 20px;
+  pointer-events: none;
+}
+
+.dog-note {
+  position: absolute;
+  right: 4px;
+  bottom: 182px;
+  width: max-content;
+  max-width: 230px;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  box-shadow:
+    0 -2px 0 0 var(--pixel-edge),
+    0 2px 0 0 var(--pixel-edge),
+    -2px 0 0 0 var(--pixel-edge),
+    2px 0 0 0 var(--pixel-edge),
+    0 6px 0 0 var(--pixel-drop);
+}
+
+/* The bubble's stepped tail, pointing down at the dog: 2px pixels, the top row opens the edge. */
+.dog-note::after {
+  content: "";
+  position: absolute;
+  right: 64px;
+  bottom: -2px;
+  width: 2px;
+  height: 2px;
+  background: var(--card); /* the pixel at 0,0: a shadow there would sit under the box */
+  box-shadow:
+    -10px 0 0 0 var(--pixel-edge),
+    -8px 0 0 0 var(--card),
+    -6px 0 0 0 var(--card),
+    -4px 0 0 0 var(--card),
+    -2px 0 0 0 var(--card),
+    2px 0 0 0 var(--pixel-edge),
+    -8px 2px 0 0 var(--pixel-edge),
+    -6px 2px 0 0 var(--card),
+    -4px 2px 0 0 var(--card),
+    -2px 2px 0 0 var(--card),
+    0 2px 0 0 var(--pixel-edge),
+    -6px 4px 0 0 var(--pixel-edge),
+    -4px 4px 0 0 var(--card),
+    -2px 4px 0 0 var(--pixel-edge),
+    -4px 6px 0 0 var(--pixel-edge);
+}
+
 .page {
   padding-bottom: 150px;
 }
