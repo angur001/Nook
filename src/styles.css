@@ -18,6 +18,7 @@
   --terracotta-dark: #8e4a30;
   --sage: #8fa583;
   --sage-dark: #6f8a63; /* white tick on it: 3.8:1 */
+  --label-now: #5f7355; /* "Now" pill, white text: 5.0:1 */
   --honey: #e3b566;
   --rose: #d4a0a0;
   --line: #eadfcf;
@@ -66,6 +67,7 @@
   --terracotta-dark: #e6a184; /* hover goes lighter in the dark */
   --sage: #9db58f;
   --sage-dark: #9db58f;
+  --label-now: #9db58f; /* dark text on it, like the other pills */
   --honey: #e8c27a;
   --rose: #d9a9a9;
   --line: #3e322b;
@@ -369,6 +371,18 @@ code {
   white-space: nowrap;
 }
 
+/* Now / Next: pills in one column, texts aligned in the other. */
+.card-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 10px;
+  align-items: baseline;
+}
+
+.card-summary .label {
+  justify-self: start;
+}
+
 .card-where {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -399,20 +413,15 @@ code {
   vertical-align: 1px;
 }
 
+.label-now {
+  background: var(--label-now);
+}
+
 .card-tasks {
   font-size: 13px;
 }
 
 /* ---------- Project page ---------- */
-
-.project-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
-}
 
 .project-title {
   font-size: 26px;
@@ -948,6 +957,7 @@ kbd {
 /* ---------- Today ---------- */
 
 .today-body {
+  max-width: 860px;
   display: flex;
   gap: 20px;
   align-items: flex-start;
@@ -981,7 +991,9 @@ kbd {
   stroke: var(--jar-shine);
 }
 
-.today-head {
+/* Projects, Today and Settings share one frame: same width, same header, same title row,
+   so nothing jumps when switching tabs. Reading content stays at a comfortable width. */
+.tab-head {
   display: flex;
   align-items: baseline;
   gap: 12px;
@@ -1196,12 +1208,8 @@ kbd {
   box-shadow: var(--shadow);
 }
 
-.settings-title {
-  display: inline-block;
-  margin-bottom: 18px;
-}
-
 .settings-section {
+  max-width: 720px;
   display: grid;
   gap: 14px;
   margin-bottom: 18px;
@@ -1341,4 +1349,32 @@ kbd {
 /* "?" focuses the About card to scroll to it; it is not a control, so no focus ring. */
 #about:focus {
   outline: none;
+}
+
+/* No page scrollbar: appearing and disappearing, it shifted the whole layout sideways.
+   The page still scrolls with the wheel, keyboard and touchpad. */
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-head .project-title:not([tabindex]) {
+  cursor: default;
+}
+
+/* Project page: name and colours on the left of the title row, Archive / Delete on the right. */
+.project-head {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.project-actions {
+  margin-left: auto;
+}
+
+.project-body {
+  max-width: 720px;
 }

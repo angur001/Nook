@@ -15,9 +15,9 @@ import { topNav } from "./nav.ts";
 export function settingsView(): HTMLElement {
   return h(
     "main",
-    { class: "page page-narrow" },
+    { class: "page" },
     topNav("settings"),
-    h("h1", { class: "project-title settings-title" }, "Settings"),
+    h("div", { class: "tab-head" }, h("h1", { class: "project-title" }, "Settings")),
     appearanceSection(),
     soundSection(),
     shortcutSection(),

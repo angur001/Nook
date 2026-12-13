@@ -15,6 +15,7 @@ import {
 import { go, LEAVE_EVENT, refresh } from "../router.ts";
 import { data, save } from "../store.ts";
 import { projectTasksSection } from "./tasks.ts";
+import { topNav } from "./nav.ts";
 import * as fx from "../fx/effects.ts";
 
 /** History is folded each time a project page opens; a redraw on the same page keeps it as the user left it. */
@@ -30,14 +31,15 @@ export function projectView(id: string): HTMLElement {
 
   return h(
     "main",
-    { class: "page page-narrow", style: `--project-color: ${p.color}` },
+    { class: "page", style: `--project-color: ${p.color}` },
+    topNav("projects"),
     h(
-      "header",
-      { class: "page-header" },
-      h("button", { class: "btn btn-ghost", onclick: () => go({ name: "home" }), "aria-label": "Back to projects" }, "← Projects"),
+      "div",
+      { class: "tab-head project-head" },
+      ...titleBlock(p),
       h(
         "div",
-        { class: "row-end" },
+        { class: "row-end project-actions" },
         h(
           "button",
           {
@@ -73,14 +75,12 @@ export function projectView(id: string): HTMLElement {
         ),
       ),
     ),
-    titleBlock(p),
-    checkpointButton(p),
-    projectTasksSection(p),
-    history(p),
+    h("div", { class: "project-body" }, checkpointButton(p), projectTasksSection(p), history(p)),
   );
 }
 
-function titleBlock(p: Project): HTMLElement {
+/** The project name (click, Enter or F2 to rename) and its colour dots, for the title row. */
+function titleBlock(p: Project): HTMLElement[] {
   const title = h("h1", { class: "project-title", title: "Click to rename", tabindex: 0 }, p.name);
   const startRename = () => {
     const input = h("input", { class: "input input-title", value: p.name, maxlength: 80, "aria-label": "Project name" });
@@ -126,7 +126,7 @@ function titleBlock(p: Project): HTMLElement {
       }),
     ),
   );
-  return h("div", { class: "project-title-row" }, title, swatches);
+  return [title, swatches];
 }
 
 /** Builds the Where I am / Next step fields. Used for new and edited checkpoints. */

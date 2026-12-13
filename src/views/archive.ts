@@ -2,23 +2,20 @@ import { confirmDialog, h } from "../dom.ts";
 import { archivedProjects, deleteProject, setArchived, timeAgo } from "../model.ts";
 import { go, refresh } from "../router.ts";
 import { data, save } from "../store.ts";
+import { topNav } from "./nav.ts";
 
 export function archiveView(): HTMLElement {
   const projects = archivedProjects(data);
   return h(
     "main",
-    { class: "page page-narrow" },
-    h(
-      "header",
-      { class: "page-header" },
-      h("button", { class: "btn btn-ghost", onclick: () => go({ name: "home" }) }, "← Projects"),
-    ),
-    h("h1", { class: "project-title" }, "Archive"),
+    { class: "page" },
+    topNav("projects"),
+    h("div", { class: "tab-head" }, h("h1", { class: "project-title" }, "Archive")),
     projects.length === 0
       ? h("p", { class: "muted" }, "Nothing archived.")
       : h(
           "ul",
-          { class: "archive-list" },
+          { class: "archive-list project-body" },
           projects.map((p) =>
             h(
               "li",

@@ -40,6 +40,7 @@ export function homeView(): HTMLElement {
         "+ New project",
       ),
     ),
+    h("div", { class: "tab-head" }, h("h1", { class: "project-title" }, "Projects")),
     projects.length === 0
       ? h(
           "div",
@@ -144,10 +145,15 @@ function projectCard(p: Project, index: number): HTMLElement {
       h("h2", { class: "card-title" }, p.name),
       h("span", { class: "card-time", title: new Date(p.updatedAt).toLocaleString() }, timeAgo(p.updatedAt)),
     ),
-    where
-      ? h("p", { class: "card-where" }, where.whereIAm)
-      : h("p", { class: "card-where muted" }, p.checkpoints.length ? "" : "No checkpoint yet."),
-    next ? h("p", { class: "card-next" }, h("span", { class: "label" }, "Next"), " ", next) : null,
+    // "Now" and "Next" get the same pill, so where you stopped reads as clearly as what comes next.
+    where || next
+      ? h(
+          "div",
+          { class: "card-summary" },
+          where ? [h("span", { class: "label label-now" }, "Now"), h("p", { class: "card-where" }, where.whereIAm)] : null,
+          next ? [h("span", { class: "label" }, "Next"), h("p", { class: "card-next" }, next)] : null,
+        )
+      : h("p", { class: "card-where muted" }, "No checkpoint yet."),
     h("p", { class: "card-tasks muted" }, open === 0 ? "No open tasks" : open === 1 ? "1 open task" : `${open} open tasks`),
   );
   card.dataset.id = p.id;

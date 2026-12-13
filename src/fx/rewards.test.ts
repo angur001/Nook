@@ -4,22 +4,22 @@ import { COMBO_WINDOW_MS, createRewards, SURPRISE_COOLDOWN } from "./rewards.ts"
 
 const MIN = 60_000;
 
-test("combo: each completion within 10 minutes plays one step higher, up to 8 steps", () => {
+test("combo: each completion within 30 seconds plays one step higher, up to 8 steps", () => {
   const r = createRewards(() => 1); // never a surprise
   let now = 0;
   const steps = [];
   for (let i = 0; i < 10; i++) {
     steps.push(r.taskDone(now).step);
-    now += 2 * MIN;
+    now += 10_000;
   }
   assert.deepEqual(steps, [0, 1, 2, 3, 4, 5, 6, 7, 7, 7]);
 });
 
-test("combo: a longer gap starts again at the bottom; exactly 10 minutes still counts", () => {
+test("combo: a longer gap starts again at the bottom; exactly 30 seconds still counts", () => {
   const r = createRewards(() => 1);
   assert.equal(r.taskDone(0).step, 0);
-  assert.equal(r.taskDone(COMBO_WINDOW_MS).step, 1, "10 minutes later");
-  assert.equal(r.taskDone(2 * COMBO_WINDOW_MS + 1).step, 0, "just over 10 minutes later");
+  assert.equal(r.taskDone(COMBO_WINDOW_MS).step, 1, "30 seconds later");
+  assert.equal(r.taskDone(2 * COMBO_WINDOW_MS + 1).step, 0, "just over 30 seconds later");
 });
 
 test("surprises: about 12%, and at least 3 completions between two surprises", () => {

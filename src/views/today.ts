@@ -12,7 +12,7 @@ import { data, save } from "../store.ts";
 let pick = "";
 
 export function todayView(): HTMLElement {
-  const main = h("main", { class: "page page-narrow" });
+  const main = h("main", { class: "page" });
 
   // The jar lives outside the redrawn part, so it remembers which pebbles it already shows.
   const jarBox = h("aside", { class: "today-jar" });
@@ -107,7 +107,7 @@ export function todayView(): HTMLElement {
       topNav("today"),
       h(
         "div",
-        { class: "today-head" },
+        { class: "tab-head" },
         h("h1", { class: "project-title" }, "Today"),
         h("span", { class: "today-date muted" }, date),
       ),

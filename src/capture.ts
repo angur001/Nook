@@ -7,6 +7,7 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { EV, type CaptureAdd, type CaptureComplete, type CaptureResult, type ProjectsPayload } from "./bridge.ts";
 import { createCheck } from "./fx/check.ts";
+import * as fx from "./fx/effects.ts";
 import { autoGrow, h } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { configureFx, sounds } from "./fx/sounds.ts";
@@ -101,7 +102,7 @@ const form = h(
   status,
   h(
     "footer",
-    { class: "row-end" },
+    { class: "row-end capture-footer" },
     h("span", { class: "hint" }, "Ctrl+Enter save · Ctrl+1/2 type · Ctrl+P project · ↓ tasks"),
     saveBtn,
   ),
@@ -147,8 +148,17 @@ function applyMode() {
 
 const checks = () => [...taskList.querySelectorAll<HTMLButtonElement>(".check")];
 
+/** Rows still sliding out after a tick: a new list waits for them, so nothing vanishes mid-animation. */
+let leaving = 0;
+let renderLater = false;
+
 /** Lists the open tasks of the selected project; keeps keyboard focus on the same row position. */
 function renderTasks() {
+  if (leaving) {
+    renderLater = true;
+    return;
+  }
+  renderLater = false;
   const focused = checks().indexOf(document.activeElement as HTMLButtonElement);
   const wanted = select.value === LOOSE ? null : select.value;
   const all = select.options.length ? projects.tasks.filter((t) => t.projectId === wanted) : [];
@@ -167,28 +177,47 @@ function renderTasks() {
   fitWindow();
 }
 
-/** Base window height (as in tauri.conf.json) plus room for the task list. */
+/** The window's smallest height (as in tauri.conf.json); it grows to fit the fields and the task list. */
 const BASE_HEIGHT = 340;
-let height = BASE_HEIGHT;
 function fitWindow() {
-  const want = BASE_HEIGHT + (tasksBlock.hidden ? 0 : Math.ceil(tasksBlock.getBoundingClientRect().height) + 10);
-  if (want === height) return;
-  height = want;
+  if (root.firstChild !== form) return;
+  // Content ends at the lowest visible block (hidden ones measure 0); then a gap, the footer and
+  // the frame's bottom padding.
+  const footer = form.querySelector<HTMLElement>(".capture-footer")!;
+  const bottom = Math.max(...[checkpointFields, taskFields, tasksBlock, status].map((el) => el.getBoundingClientRect().bottom));
+  const need = Math.ceil(bottom + 10 + footer.offsetHeight + 15);
+  const want = Math.max(BASE_HEIGHT, need);
+  // Compare with the real window, not a remembered value: a reload or hide/show must still fit.
+  if (Math.abs(want - window.innerHeight) < 2) return;
   void getCurrentWindow().setSize(new LogicalSize(520, want));
 }
 
 async function tick(taskId: string, big: boolean, li: HTMLElement) {
+  const check = li.querySelector<HTMLElement>(".check")!;
   li.classList.add("done");
+  check.setAttribute("aria-checked", "true");
+  leaving++;
   const result = await send(EV.captureComplete, { requestId: `${Date.now()}-${Math.random()}`, taskId });
   if (!result.ok) {
+    leaving--;
     li.classList.remove("done");
+    check.setAttribute("aria-checked", "false");
     status.textContent = result.error ?? "Could not complete the task.";
+    if (renderLater) renderTasks();
     return;
   }
-  if (result.rewarded) (big ? sounds.thud : sounds.pop)(result.step ?? 0);
-  // The main window sends the new list right after; drop the row now so it feels instant.
-  projects.tasks = projects.tasks.filter((t) => t.id !== taskId);
-  renderTasks();
+  // Same reward as in the app (pop, bounce, confetti), then the row slides out.
+  fx.taskCompleted(check, { big, step: result.step ?? 0, rewarded: !!result.rewarded });
+  // Keyboard focus moves to the next task (or back to the field) once the row has gone.
+  const wasFocused = document.activeElement === check;
+  const at = checks().indexOf(check as HTMLButtonElement);
+  fx.leaveRow(li, () => {
+    leaving--;
+    projects.tasks = projects.tasks.filter((t) => t.id !== taskId);
+    li.remove();
+    renderTasks();
+    if (wasFocused) (checks()[Math.min(at, checks().length - 1)] ?? fieldFor(draft.mode)).focus();
+  });
 }
 
 const fieldFor = (mode: Mode) => (mode === "checkpoint" ? nextEl : taskEl);
@@ -296,6 +325,7 @@ for (const [el, key] of [
 ] as const) {
   el.addEventListener("input", () => {
     draft[key] = el.value;
+    if (el === whereEl) requestAnimationFrame(fitWindow); // the textarea grows as you type
     status.textContent = "";
     storeDraft();
   });

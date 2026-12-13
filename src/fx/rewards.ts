@@ -1,7 +1,7 @@
 // Combo and surprise rules. No DOM, so it is easy to test.
 // Only rewarded completions are passed in: whether a task already earned its reward today is
 // saved with the task (model.completeTask), so re-ticking never reaches this module.
-export const COMBO_WINDOW_MS = 10 * 60 * 1000;
+export const COMBO_WINDOW_MS = 30 * 1000;
 export const COMBO_STEPS = 8;
 export const SURPRISE_CHANCE = 0.12;
 /** At least this many completions between two surprises. */

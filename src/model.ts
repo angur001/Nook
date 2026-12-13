@@ -83,7 +83,7 @@ export interface AppData {
   /** Display order within each project. */
   tasks: Task[];
   settings: Settings;
-  /** Local date (YYYY-MM-DD) of the last "Today cleared" celebration: at most one a day. */
+  /** Local date of the last "Today cleared" celebration (kept for reference; it can now play several times a day). */
   celebratedOn: string | null;
   /** Local date of the last daily reminder: at most one a day. */
   remindedOn: string | null;
@@ -390,9 +390,10 @@ export function completeTask(
   t.doneAt = now;
   touchProject(data, t.projectId, now);
   const today = localDate(now);
-  const todayCleared = wasInToday && todayOpenCount(data, now) === 0 && data.celebratedOn !== today;
-  if (todayCleared) data.celebratedOn = today;
   const rewarded = t.rewardedOn !== today;
+  // Celebrate every time Today empties, but not for an untick + re-tick (re-ticks earn nothing).
+  const todayCleared = wasInToday && rewarded && todayOpenCount(data, now) === 0;
+  if (todayCleared) data.celebratedOn = today;
   t.rewardedOn = today;
   return { todayCleared, rewarded };
 }

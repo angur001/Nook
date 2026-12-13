@@ -39,12 +39,13 @@ body.capture-body {
   flex: 1;
 }
 
+/* Fields keep their natural height so the task list sits right under them; spare room goes
+   above the footer, and the window is sized to fit (capture.ts fitWindow). */
 .capture-fields {
   display: grid;
   gap: 8px;
-  flex: 1;
+  flex: none;
   align-content: start;
-  overflow: auto;
 }
 
 .capture-fields[hidden] {
@@ -79,7 +80,7 @@ body.capture-body {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 30px;
+  height: 30px;
 }
 
 .capture-task-text {

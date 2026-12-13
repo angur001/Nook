@@ -273,7 +273,7 @@ test("Today keeps unfinished tasks and shows today's completions until midnight"
   assert.equal(p2.today, true);
 });
 
-test("clearing Today is reported once a day, only for Today tasks", () => {
+test("clearing Today is reported every time it empties, only for Today tasks, never for a re-tick", () => {
   const d = emptyData();
   const p = createProject(d, "P");
   const morning = new Date(2026, 3, 10, 9).getTime();
@@ -290,11 +290,15 @@ test("clearing Today is reported once a day, only for Today tasks", () => {
   assert.equal(completeTask(d, b.id, morning).todayCleared, true);
   assert.equal(d.celebratedOn, "2026-04-10");
 
-  // Same day again: no second celebration.
+  // Untick + re-tick earns nothing, so no second celebration.
   reopenTask(d, b.id, later);
   assert.equal(completeTask(d, b.id, later).todayCleared, false);
 
-  // A new day can celebrate again.
+  // A task added later the same day: finishing it empties Today again.
+  const e = addTask(d, p.id, "e", later, true);
+  assert.equal(completeTask(d, e.id, later).todayCleared, true);
+
+  // And the next day too.
   const c = addTask(d, p.id, "c");
   setToday(d, c.id, true);
   assert.equal(completeTask(d, c.id, nextDay).todayCleared, true);

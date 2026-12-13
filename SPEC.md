@@ -59,7 +59,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - A global shortcut (default `Ctrl+Alt+N`, configurable) opens a small window.
 - Pick a project (last used is preselected), then add either a checkpoint or a task. In task mode the list also offers "No project · Today", which adds a loose task to Today; this works even with no projects.
 - Below the fields, in both modes, it lists the open tasks of the selected project (for "No project · Today": the open loose tasks). It shows at most 5 tasks, then "+N more". The window grows to fit the list.
-- A task can be ticked there with a click or `Space` (big tasks: hold, as in the app). The main window does the completion, so it counts as usual (combo, jar, reward once a day). The pop plays in the quick note window, and the task leaves the list.
+- A task can be ticked there with a click or `Space` (big tasks: hold, as in the app). The main window does the completion, so it counts as usual (combo, jar, reward once a day). The pop and confetti play in the quick note window, and the task slides out of the list smoothly.
 - Fully usable by keyboard (see 4.7). `Ctrl+Enter` saves and closes, `Esc` closes.
 - Keep unsaved text if the window is closed by accident.
 - **Linux/Wayland:** in-app global shortcuts may not work. Support a `--quick-note` command line argument that opens the capture window in the already running instance (single instance), so the user can bind it in their system's keyboard settings. Detect Wayland and show these instructions in Settings.
@@ -108,7 +108,7 @@ The whole app works without a mouse. Single-letter shortcuts only apply when no 
 |---|---|---|
 | Task completed | Checkbox fills and bounces, a few warm confetti pieces, task slides to Done | Soft wooden "pop" |
 | Checkpoint saved | Card gently pulses, small leaf or sparkle | Gentle two-note chime |
-| Today list cleared (once a day) | Larger, short celebration with a warm message | Short rising melody |
+| Today list cleared (every time the last open task is completed; not for an untick + re-tick) | Larger, short celebration with a warm message | Short rising melody |
 
 - Vary the pitch and particle pattern slightly so it does not get repetitive.
 - Animations never block input. Task and checkpoint effects last under 1 s, the daily one under 2.5 s.

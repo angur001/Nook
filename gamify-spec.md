@@ -17,7 +17,7 @@ Make real progress feel satisfying. Rewards follow work (finishing tasks, saving
 `rewards-preview.html` shows them working together; it is a demo, not app code. Adapt colours to the app theme, keep the behaviour.
 
 ## 1. Combo sounds
-- Each task finished within 10 minutes of the previous one plays one step higher, up to 8 steps.
+- Each task finished within 30 seconds of the previous one plays one step higher, up to 8 steps.
 - After a longer gap it starts again at the bottom. No counter is shown, so there is nothing to lose.
 
 ## 2. Dog surprises
@@ -36,7 +36,7 @@ Make real progress feel satisfying. Rewards follow work (finishing tasks, saving
 - One pebble per task completed today. It empties at local midnight, also if the app stays open.
 - Build it from saved task data, so it survives a restart. Unticking removes the pebble.
 - After 40 pebbles it shows "+n".
-- When the Today list is cleared (once a day): the jar wobbles and the rising melody plays.
+- Every time the Today list is cleared (the last open task completed, not an untick + re-tick): the jar wobbles and the rising melody plays.
 
 ## 5. No farming
 - A task earns its sound and surprise roll once per day. Unticking and ticking again restores the pebble with no sound or surprise. Save this with the task, so a restart does not reset it (`rewards.ts` only remembers it while running).
