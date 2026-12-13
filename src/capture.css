@@ -39,8 +39,8 @@ body.capture-body {
   flex: 1;
 }
 
-/* Fields keep their natural height so the task list sits right under them; spare room goes
-   above the footer, and the window is sized to fit (capture.ts fitWindow). */
+/* The window has a fixed size (tauri.conf.json). Fields keep their natural height; the task
+   list takes the room that is left and scrolls. */
 .capture-fields {
   display: grid;
   gap: 8px;
@@ -53,7 +53,10 @@ body.capture-body {
 }
 
 .capture-tasks {
-  display: grid;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
 }
 
@@ -62,31 +65,71 @@ body.capture-body {
 }
 
 .capture-tasks-title {
+  flex: none;
   margin: 0;
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
 }
 
+/* Vertical scroll only; the padding keeps the checkboxes' focus ring inside the scroll box. */
 .capture-task-list {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 4px 6px 4px 4px;
   display: grid;
-  gap: 2px;
+  align-content: start;
+  gap: 6px;
 }
 
+/* Long text wraps (a very long word breaks too); the box stays level with the first line. */
 .capture-task {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  height: 30px;
+  min-width: 0;
 }
 
 .capture-task-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px; /* centres the first 18px line on the 22px box */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Pixel scrollbar (task list and "Where I am"): square, no arrows, the thumb inset 2px in its track.
+   (Standard scrollbar-width/color would override these in Chromium, so they are not set.) */
+.capture-task-list::-webkit-scrollbar,
+.capture-fields .textarea::-webkit-scrollbar {
+  width: 10px;
+}
+
+.capture-task-list::-webkit-scrollbar-button,
+.capture-fields .textarea::-webkit-scrollbar-button {
+  display: none;
+}
+
+.capture-task-list::-webkit-scrollbar-track,
+.capture-fields .textarea::-webkit-scrollbar-track {
+  background: var(--line);
+}
+
+.capture-task-list::-webkit-scrollbar-thumb,
+.capture-fields .textarea::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border: 2px solid var(--line);
+  border-radius: 0;
+  min-height: 24px;
+}
+
+.capture-task-list::-webkit-scrollbar-thumb:hover,
+.capture-fields .textarea::-webkit-scrollbar-thumb:hover {
+  background: var(--text);
 }
 
 .capture-task.done .capture-task-text {

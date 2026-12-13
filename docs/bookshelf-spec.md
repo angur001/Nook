@@ -46,13 +46,14 @@ Rules:
 - The hit area (the button) never moves; only the spine inside it does. This prevents hover flicker at the edges.
 - The selected book does not react further to hover and shows no tag.
 - Clicking quickly between books: the last click wins, nothing queues.
+- Clicking the selected book again opens its project page.
 - Hover effects only on devices with a mouse or trackpad (`@media (hover: hover)`).
 - Animate only `transform`, `opacity`, shadow and filter. No animation libraries, nothing loops.
 - Animations off or "reduce motion": no movement; the selected book gets an outline.
 - No sounds on hover.
 
 ## 5. Keyboard
-- Tab reaches the shelf once; Left and Right move between books; Enter or Space selects.
+- Tab reaches the shelf once; Left and Right move between books; Enter or Space selects, and on the selected book opens its project.
 - Keyboard focus shows the same lift and tag as hover, plus a visible outline.
 
 ## Done when

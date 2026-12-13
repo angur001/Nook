@@ -134,9 +134,12 @@ export function homeView(): HTMLElement {
     return { slot, button };
   }
 
-  /** Opens a book. Clicking quickly between books: the last click wins, nothing queues. */
+  /**
+   * Opens a book. Clicking quickly between books: the last click wins, nothing queues.
+   * Clicking the selected book again (or Enter/Space on it) opens its project.
+   */
   async function select(id: string) {
-    if (id === selectedId && openBook.childElementCount) return;
+    if (id === selectedId && openBook.childElementCount) return go({ name: "project", id });
     selectedId = id;
     data.settings.shelfProjectId = id;
     save();

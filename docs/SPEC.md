@@ -59,9 +59,10 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - Ticking, deleting or removing a task never changes the scroll position.
 
 ### 4.5 Quick capture
-- A global shortcut (default `Ctrl+Alt+N`, configurable) opens a small window.
-- Pick a project (last used is preselected), then add either a checkpoint or a task. In task mode the list also offers "No project · Today", which adds a loose task to Today; this works even with no projects.
-- Below the fields, in both modes, it lists the open tasks of the selected project (for "No project · Today": the open loose tasks). It shows at most 5 tasks, then "+N more". The window grows to fit the list.
+- A global shortcut (default `Ctrl+Alt+N`, configurable) opens a small window of fixed size (520×480); it never resizes with its content.
+- Pick a project, then add either a checkpoint or a task. In task mode the list also offers "No project · Today", which adds a loose task to Today; this works even with no projects.
+- The window always opens in Task mode on "No project · Today" (shortcut, tray and `--quick-note` alike); unsaved text stays in its fields. Switching to Task mode also selects "No project · Today", not the checkpoint's project. Checkpoint mode preselects the last used project.
+- Below the fields, in both modes, it lists all open tasks of the selected project (for "No project · Today": the open loose tasks). Only this list scrolls, vertically, with a pixel-style scrollbar. Long task text wraps (a very long word breaks), with the checkbox level with the first line; nothing scrolls sideways or is cut off. Moving through the tasks with the keyboard scrolls the focused one into view.
 - A task can be ticked there with a click or `Space` (big tasks: hold, as in the app). The main window does the completion, so it counts as usual (combo, jar, reward once a day). The pop and confetti play in the quick note window, and the task slides out of the list smoothly.
 - Fully usable by keyboard (see 4.7). `Enter` in a one-line field (the task, or Next step) saves and keeps the window open for the next entry, with a short "saved" note; `Ctrl+Enter` and the Save button save and close; `Esc` closes.
 - Keep unsaved text if the window is closed by accident.

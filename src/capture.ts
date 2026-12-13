@@ -4,18 +4,18 @@ import "./styles.css";
 import "./capture.css";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
-import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { EV, type CaptureAdd, type CaptureComplete, type CaptureResult, type ProjectsPayload } from "./bridge.ts";
 import { createCheck } from "./fx/check.ts";
 import * as fx from "./fx/effects.ts";
 import { autoGrow, h } from "./dom.ts";
+import { CAPTURE_LOOSE, captureSelection } from "./model.ts";
 import { icon } from "./icons.ts";
 import { configureFx, sounds } from "./fx/sounds.ts";
 import { applyTheme } from "./theme.ts";
 
 type Mode = "checkpoint" | "task";
 /** Select value for "No project · Today" (a loose task). Only offered in task mode. */
-const LOOSE = "";
+const LOOSE = CAPTURE_LOOSE;
 
 interface Draft {
   /** A project id, LOOSE, or null when nothing was picked yet. */
@@ -59,8 +59,9 @@ const modeRadio = (mode: Mode, label: string, keys: string) => {
   input.dataset.mode = mode;
   input.addEventListener("change", () => {
     draft.mode = mode;
+    // Task mode always starts on "No project · Today", not the checkpoint's project.
+    applyMode(mode === "task" ? LOOSE : select.value);
     storeDraft();
-    applyMode();
     focusField();
   });
   return h("label", { class: "seg", title: keys }, input, h("span", {}, label));
@@ -82,11 +83,9 @@ const status = h("p", { class: "form-error", role: "alert" });
 /** Brief "saved" note after Enter saves and the window stays open. */
 const savedNote = h("p", { class: "hint capture-saved", role: "status" });
 let savedTimer = 0;
-/** The selected project's open tasks (or the loose ones), tickable. */
-const MAX_TASKS = 5;
+/** The selected project's open tasks (or the loose ones), tickable. The window has a fixed size: this list scrolls. */
 const taskList = h("ul", { class: "capture-task-list", "aria-label": "Open tasks" });
-const moreEl = h("p", { class: "muted small" });
-const tasksBlock = h("section", { class: "capture-tasks" }, h("h2", { class: "capture-tasks-title" }, "Open tasks"), taskList, moreEl);
+const tasksBlock = h("section", { class: "capture-tasks" }, h("h2", { class: "capture-tasks-title" }, "Open tasks"), taskList);
 const saveBtn = h("button", { type: "submit", class: "btn btn-primary" }, "Save");
 
 const form = h(
@@ -123,31 +122,40 @@ function storeDraft() {
 
 /**
  * Rebuilds the project list for the current mode and selects `wanted` if it is offered,
- * else the last used project, else the first entry.
+ * else the last used project, else the first entry (model.ts captureSelection).
  */
 function fillSelect(wanted: string | null) {
   const options = projects.projects.map((p) => h("option", { value: p.id }, p.name));
   if (draft.mode === "task") options.unshift(h("option", { value: LOOSE }, "No project · Today"));
   select.replaceChildren(...options);
-  const offered = [...select.options].map((o) => o.value);
-  const last = projects.lastProjectId;
-  select.value =
-    wanted !== null && offered.includes(wanted) ? wanted : last && offered.includes(last) ? last : (offered[0] ?? "");
-  draft.projectId = offered.length ? select.value : null;
+  const picked = captureSelection([...select.options].map((o) => o.value), wanted, projects.lastProjectId);
+  select.value = picked ?? "";
+  draft.projectId = picked;
 }
 
-function applyMode() {
+/** Shows the current mode's fields and selects `wanted` (default: keep the current choice). */
+function applyMode(wanted: string | null = select.options.length ? select.value : draft.projectId) {
   // Checkpoints need a project; with none yet, only loose tasks can be captured.
   const noProjects = received && projects.projects.length === 0;
   if (noProjects) draft.mode = "task";
   const cp = modes.querySelector<HTMLInputElement>("input[data-mode=checkpoint]")!;
   cp.disabled = noProjects;
   cp.parentElement!.title = noProjects ? "Create a project in Nook to add checkpoints" : "";
-  fillSelect(select.value === "" && draft.mode === "task" ? LOOSE : select.value || draft.projectId);
+  fillSelect(wanted);
   checkpointFields.hidden = draft.mode !== "checkpoint";
   taskFields.hidden = draft.mode !== "task";
   for (const r of modes.querySelectorAll<HTMLInputElement>("input")) r.checked = r.value === draft.mode;
   renderTasks();
+}
+
+/**
+ * Focuses a task checkbox (or a field) and scrolls the list just enough to show its whole row;
+ * only the list scrolls, never the window.
+ */
+function focusRow(el: HTMLElement | undefined) {
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  (el.closest("li") ?? el).scrollIntoView({ block: "nearest" });
 }
 
 const checks = () => [...taskList.querySelectorAll<HTMLButtonElement>(".check")];
@@ -167,33 +175,15 @@ function renderTasks() {
   const wanted = select.value === LOOSE ? null : select.value;
   const all = select.options.length ? projects.tasks.filter((t) => t.projectId === wanted) : [];
   taskList.replaceChildren(
-    ...all.slice(0, MAX_TASKS).map((t) => {
+    ...all.map((t) => {
       const li = h("li", { class: "capture-task" });
       const check = createCheck({ label: t.text, big: t.big, checked: false, onToggle: () => void tick(t.id, t.big, li) });
       li.append(check, h("span", { class: "capture-task-text" }, t.text));
       return li;
     }),
   );
-  moreEl.textContent = all.length > MAX_TASKS ? `+${all.length - MAX_TASKS} more` : "";
-  moreEl.hidden = all.length <= MAX_TASKS;
   tasksBlock.hidden = all.length === 0;
-  if (focused >= 0) (checks()[Math.min(focused, checks().length - 1)] ?? fieldFor(draft.mode)).focus();
-  fitWindow();
-}
-
-/** The window's smallest height (as in tauri.conf.json); it grows to fit the fields and the task list. */
-const BASE_HEIGHT = 340;
-function fitWindow() {
-  if (root.firstChild !== form) return;
-  // Content ends at the lowest visible block (hidden ones measure 0); then a gap, the footer and
-  // the frame's bottom padding.
-  const footer = form.querySelector<HTMLElement>(".capture-footer")!;
-  const bottom = Math.max(...[checkpointFields, taskFields, tasksBlock, status, savedNote].map((el) => el.getBoundingClientRect().bottom));
-  const need = Math.ceil(bottom + 10 + footer.offsetHeight + 15);
-  const want = Math.max(BASE_HEIGHT, need);
-  // Compare with the real window, not a remembered value: a reload or hide/show must still fit.
-  if (Math.abs(want - window.innerHeight) < 2) return;
-  void getCurrentWindow().setSize(new LogicalSize(520, want));
+  if (focused >= 0) focusRow(checks()[Math.min(focused, checks().length - 1)] ?? fieldFor(draft.mode));
 }
 
 async function tick(taskId: string, big: boolean, li: HTMLElement) {
@@ -220,30 +210,24 @@ async function tick(taskId: string, big: boolean, li: HTMLElement) {
     projects.tasks = projects.tasks.filter((t) => t.id !== taskId);
     li.remove();
     renderTasks();
-    if (wasFocused) (checks()[Math.min(at, checks().length - 1)] ?? fieldFor(draft.mode)).focus();
+    if (wasFocused) focusRow(checks()[Math.min(at, checks().length - 1)] ?? fieldFor(draft.mode));
   });
 }
 
 const fieldFor = (mode: Mode) => (mode === "checkpoint" ? nextEl : taskEl);
 
-function hasText() {
-  return !!(draft.where.trim() || draft.next.trim() || draft.task.trim());
-}
-
 /** Fills the form from the draft and the latest project list. */
 function populate() {
   root.replaceChildren(form);
-  // Last used project, unless an unsaved draft belongs to another project.
-  // A "No project · Today" choice sticks in task mode: it is a deliberate pick.
-  const keep = (draft.mode === "task" && draft.projectId === LOOSE) || hasText();
+  // The draft's choice; each opening of the window resets it to Task, "No project · Today".
   select.replaceChildren();
-  fillSelect(keep ? draft.projectId : null);
+  fillSelect(draft.projectId);
   whereEl.value = draft.where;
   nextEl.value = draft.next;
   taskEl.value = draft.task;
   whereEl.dispatchEvent(new Event("input"));
   status.textContent = projects.available ? "" : "Nook couldn't read its data file. Open Nook to fix it first.";
-  applyMode();
+  applyMode(draft.projectId);
   if (received) storeDraft();
 }
 
@@ -327,7 +311,6 @@ async function submit(closeAfter = true) {
   clearTimeout(savedTimer);
   savedTimer = window.setTimeout(() => (savedNote.textContent = ""), 2000);
   focusField();
-  requestAnimationFrame(fitWindow);
 }
 
 // ---------- Events ----------
@@ -344,7 +327,6 @@ for (const [el, key] of [
 ] as const) {
   el.addEventListener("input", () => {
     draft[key] = el.value;
-    if (el === whereEl) requestAnimationFrame(fitWindow); // the textarea grows as you type
     status.textContent = "";
     savedNote.textContent = "";
     storeDraft();
@@ -374,12 +356,12 @@ document.addEventListener("keydown", (e) => {
     nextEl.focus();
   } else if (e.key === "ArrowDown" && !e.altKey && e.target === fieldFor(draft.mode) && list.length) {
     e.preventDefault();
-    list[0].focus();
+    focusRow(list[0]);
   } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && at >= 0) {
     e.preventDefault();
     const next = at + (e.key === "ArrowDown" ? 1 : -1);
     if (next < 0) fieldFor(draft.mode).focus();
-    else list[Math.min(next, list.length - 1)].focus();
+    else focusRow(list[Math.min(next, list.length - 1)]);
   } else if (e.key === "Escape") {
     e.preventDefault();
     close();
@@ -405,8 +387,10 @@ async function init() {
     } else populate();
   });
   await listen<CaptureResult>(EV.captureResult, (e) => waiting.get(e.payload.requestId)?.(e.payload));
+  // Shortcut, tray and --quick-note all land here: always start on Task, "No project · Today".
+  // Unsaved text is kept in its fields.
   await listen(EV.captureShown, () => {
-    draft = readDraft();
+    draft = { ...readDraft(), mode: "task", projectId: LOOSE };
     populate();
     focusField();
   });

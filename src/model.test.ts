@@ -49,6 +49,8 @@ import {
   clearCompletedToday,
   todayDoneTasks,
   openTasksFor,
+  captureSelection,
+  CAPTURE_LOOSE,
   setBig,
 } from "./model.ts";
 
@@ -584,4 +586,15 @@ test("spine names meet WCAG AA on every project colour", () => {
   }
   assert.equal(spineInk("#A85A3C"), "light");
   assert.equal(spineInk("#E3B566"), "dark");
+});
+
+test("quick note selection: the asked entry, else the last project, else the first", () => {
+  const task = [CAPTURE_LOOSE, "a", "b"];
+  const checkpoint = ["a", "b"];
+  assert.equal(captureSelection(task, CAPTURE_LOOSE, "b"), CAPTURE_LOOSE, "opening or switching to Task picks No project");
+  assert.equal(captureSelection(checkpoint, CAPTURE_LOOSE, "b"), "b", "Checkpoint has no loose entry: last used");
+  assert.equal(captureSelection(checkpoint, "a", "b"), "a");
+  assert.equal(captureSelection(checkpoint, "gone", "gone too"), "a");
+  assert.equal(captureSelection(checkpoint, null, null), "a");
+  assert.equal(captureSelection([], CAPTURE_LOOSE, "a"), null);
 });

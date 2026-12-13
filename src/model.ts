@@ -563,6 +563,20 @@ export function openTasksFor(data: AppData, projectId: string | null): Task[] {
   return data.tasks.filter((t) => t.projectId === projectId && !t.done);
 }
 
+/** Quick note select value for "No project · Today" (a loose task). */
+export const CAPTURE_LOOSE = "";
+
+/**
+ * Which entry the quick note window selects: the one asked for if it is offered, else the last
+ * used project, else the first entry. Opening the window and switching to Task mode ask for
+ * CAPTURE_LOOSE; it is only offered in Task mode. Null when nothing is offered.
+ */
+export function captureSelection(offered: string[], wanted: string | null, last: string | null): string | null {
+  if (wanted !== null && offered.includes(wanted)) return wanted;
+  if (last && offered.includes(last)) return last;
+  return offered[0] ?? null;
+}
+
 export function todayOpenCount(data: AppData, now = Date.now()): number {
   return todayTasks(data, now).filter((t) => !t.done).length;
 }
