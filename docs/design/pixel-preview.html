@@ -1,0 +1,245 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nook pixel style test</title>
+<!-- Style test for the pixel-art overhaul (demo, not app code). Sprites: docs/design/pixel/, log in pixel/manifest.md. -->
+<style>
+@font-face { font-family: "Nunito"; src: url("../../src/assets/fonts/Nunito-wght.ttf"); font-weight: 200 1000; }
+@font-face { font-family: "Silkscreen"; src: url("pixel/fonts/Silkscreen-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Silkscreen"; src: url("pixel/fonts/Silkscreen-Bold.ttf"); font-weight: 700; }
+
+/* Same values as src/styles.css, plus the pixel-only ones. */
+.theme {
+  --bg: #faf3e8; --card: #fffbf5; --text: #3e2f28; --muted: #6e5a50; --terracotta: #a85a3c;
+  --sage-dark: #6f8a63; --honey: #e3b566; --line: #eadfcf; --border-strong: #dccbb4; --chip: #f4ebde;
+  --on-accent: #fff; --check-border: #c2ad97; --strike: rgba(110, 90, 80, 0.5);
+  --u: 2px;                       /* one art pixel: sprites are drawn at 2x */
+  --pixel-edge: var(--border-strong);
+  --pixel-drop: #eadfcf;
+  --sprite-rim: transparent;
+  --heading: "Silkscreen", "Nunito", sans-serif;
+}
+.theme.dark {
+  --bg: #221b17; --card: #2d2420; --text: #f1e6d8; --muted: #bba99a; --terracotta: #d98a68;
+  --sage-dark: #9db58f; --honey: #e8c27a; --line: #3e322b; --border-strong: #5a4a40; --chip: #3a2f29;
+  --on-accent: #241a15; --check-border: #85715f; --strike: rgba(187, 169, 154, 0.5);
+  --pixel-edge: #5a4a40;
+  --pixel-drop: #171210;
+  --sprite-rim: #f1e6d8;
+}
+
+body { margin: 0; font-family: "Nunito", system-ui, sans-serif; background: #8a7a6e; color: #241a15; }
+header.top { padding: 16px 24px 4px; color: #fff8ef; }
+header.top h1 { font: 700 20px "Nunito"; margin: 0 0 6px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 14px; }
+.controls button { font: 700 14px "Nunito"; border: 0; border-radius: 10px; padding: 8px 14px; background: #fff8ef; color: #3e2f28; cursor: pointer; }
+.controls label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 24px 24px; }
+@media (max-width: 1100px) { .pair { grid-template-columns: 1fr; } }
+
+.theme { position: relative; background: var(--bg); color: var(--text); height: 620px; overflow: hidden; border-radius: 6px; }
+
+/* Pixel chrome: stepped corners and a hard 1-art-pixel drop, all from theme variables. */
+.pixel-box {
+  background: var(--card);
+  box-shadow:
+    0 calc(-1 * var(--u)) 0 0 var(--pixel-edge), 0 var(--u) 0 0 var(--pixel-edge),
+    calc(-1 * var(--u)) 0 0 0 var(--pixel-edge), var(--u) 0 0 0 var(--pixel-edge),
+    0 calc(3 * var(--u)) 0 0 var(--pixel-drop);
+}
+.bar { display: flex; align-items: center; gap: 18px; padding: 14px 22px; }
+.brand { display: flex; align-items: center; gap: 8px; font: 700 22px var(--heading); letter-spacing: .5px; }
+.brand canvas { width: 32px; height: 32px; }
+.tabs { display: flex; gap: 6px; margin-left: 8px; }
+.tab { font: 600 15px var(--heading); padding: 6px 12px; color: var(--muted); }
+.tab.on { background: var(--terracotta); color: var(--on-accent); box-shadow: 0 calc(-1 * var(--u)) 0 0 var(--terracotta), 0 var(--u) 0 0 var(--terracotta), calc(-1 * var(--u)) 0 0 0 var(--terracotta), var(--u) 0 0 0 var(--terracotta); }
+
+.column { width: min(440px, calc(100% - 48px)); margin: 6px auto 0; }
+h2 { font: 700 28px var(--heading); margin: 8px 0 2px; }
+.sub { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
+.card { padding: 10px 14px; }
+.task { display: flex; align-items: center; gap: 12px; padding: 9px 2px; font-size: 16px; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; }
+.task:last-child { border-bottom: 0; }
+.box { width: 18px; height: 18px; flex: none; background: var(--card); box-shadow: 0 -2px 0 0 var(--check-border), 0 2px 0 0 var(--check-border), -2px 0 0 0 var(--check-border), 2px 0 0 0 var(--check-border); position: relative; }
+.task.done .box { background: var(--sage-dark); box-shadow: 0 -2px 0 0 var(--sage-dark), 0 2px 0 0 var(--sage-dark), -2px 0 0 0 var(--sage-dark), 2px 0 0 0 var(--sage-dark); }
+/* Pixel tick: three stepped squares. */
+.task.done .box::after { content: ""; position: absolute; left: 3px; top: 9px; width: 2px; height: 2px; background: var(--on-accent);
+  box-shadow: 2px 2px 0 var(--on-accent), 4px 0 0 var(--on-accent), 6px -2px 0 var(--on-accent), 8px -4px 0 var(--on-accent), 10px -6px 0 var(--on-accent); }
+.task.done .label { color: var(--muted); text-decoration: line-through var(--strike); }
+.count { font: 600 14px var(--heading); color: var(--muted); margin: 14px 4px 0; }
+
+canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.jar { position: absolute; left: 28px; bottom: 12px; width: 96px; height: 128px; }
+.dog { position: absolute; right: 28px; bottom: 12px; width: 160px; height: 128px; cursor: pointer; }
+.rim canvas.sprite {
+  filter: drop-shadow(var(--u) 0 0 var(--sprite-rim)) drop-shadow(calc(-1 * var(--u)) 0 0 var(--sprite-rim))
+          drop-shadow(0 var(--u) 0 var(--sprite-rim)) drop-shadow(0 calc(-1 * var(--u)) 0 var(--sprite-rim));
+}
+.z { position: absolute; font: 700 16px var(--heading); color: var(--muted); right: 54px; }
+
+.fonts { padding: 0 24px 32px; display: grid; grid-template-columns: 1fr; gap: 16px; }
+.fonts > div { background: #fffbf5; color: #3e2f28; padding: 16px 20px; border-radius: 6px; }
+.fonts b { display: block; font: 700 13px "Nunito"; color: #6e5a50; margin-bottom: 6px; }
+.sample { font-size: 28px; line-height: 1.25; }
+.sample small { display: block; font-size: 16px; }
+</style>
+
+<header class="top">
+  <h1>Nook pixel style test: light and dark</h1>
+  <div class="controls">
+    <button id="add">Tick a task (+1 pebble)</button>
+    <button id="reset">Reset</button>
+    <button id="wake">Wake the dog</button>
+    <button id="tilt">Surprise: head tilt</button>
+    <button id="yawn">Surprise: yawn</button>
+    <label><input type="checkbox" id="rim" checked> Light rim round sprites in dark</label>
+  </div>
+</header>
+
+<div class="pair">
+  <section class="theme light"></section>
+  <section class="theme dark"></section>
+</div>
+
+<div class="fonts">
+  <div><b>Silkscreen (OFL)</b><div class="sample" style="font-family:'Silkscreen'">Today · Projects · Settings<small>Nook 0123456789 — 3 of 5 done</small></div></div>
+</div>
+
+<template id="screen">
+  <div class="bar pixel-box">
+    <div class="brand"><canvas class="logo sprite" width="32" height="32"></canvas>Nook</div>
+    <nav class="tabs"><span class="tab">Projects</span><span class="tab on">Today</span><span class="tab">Settings</span></nav>
+  </div>
+  <div class="column">
+    <h2>Today</h2>
+    <p class="sub">Saturday 13 December</p>
+    <div class="card pixel-box tasks"></div>
+    <p class="count"></p>
+  </div>
+  <canvas class="jar sprite" width="48" height="64"></canvas>
+  <span class="z">z</span>
+  <canvas class="dog sprite" width="80" height="64"></canvas>
+</template>
+
+<script>
+const TASKS = ["Water the plants", "Reply to the landlord", "Read 20 pages", "Stretch for ten minutes", "Plan Sunday's lunch"];
+const PEBBLES = ["#C98B5B", "#8FA583", "#E3B566", "#D4A0A0", "#B9A58F"]; // = jar.ts COLORS
+const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+let done = 0;
+let extra = 0; // pebbles from the button, beyond the five tasks
+
+/* A pebble: 6x4 art pixels, outlined, with one highlight pixel. */
+function pebble(ctx, x, y, fill) {
+  const shade = (hex, k) => "#" + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, "0")).join("");
+  ctx.fillStyle = shade(fill, 0.55); ctx.fillRect(x + 1, y, 4, 1); ctx.fillRect(x, y + 1, 6, 2); ctx.fillRect(x + 1, y + 3, 4, 1);
+  ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, 4, 2);
+  ctx.fillStyle = shade(fill, 1.25); ctx.fillRect(x + 1, y + 1, 1, 1);
+}
+/* Slots inside the jar, bottom row first: 4 a row, odd rows offset. */
+function slot(i) {
+  const row = Math.floor(i / 4), col = i % 4;
+  const dx = ((i * 7) % 3) - 1, dy = (i * 5) % 2; // fixed jitter: a pile, not a wall
+  return [Math.max(12, Math.min(29, 13 + col * 5 + (row % 2 ? 2 : 0) - (row % 2 && col === 3 ? 4 : 0) + dx)), 50 - row * 3 - dy];
+}
+
+(async () => {
+  const [jarImg, dogImg, logoImg] = await Promise.all(["pixel/jar.png", "pixel/dog-sleep.png", "pixel/logo.png"].map(load));
+  const frames = (dir, n) => Promise.all([...Array(n).keys()].map((i) => load(`pixel/${dir}/frame_${i}.png`)));
+  const [wakeImgs, tiltImgs, yawnImgs] = await Promise.all([frames("dog-wake", 9), frames("dog-tilt", 5), frames("dog-yawn", 7)]);
+  const screens = [...document.querySelectorAll(".theme")].map((root) => {
+    root.append(document.getElementById("screen").content.cloneNode(true));
+    root.classList.add("rim");
+    root.querySelector(".logo").getContext("2d").drawImage(logoImg, 0, 0);
+    const list = root.querySelector(".tasks");
+    TASKS.forEach((t, i) => {
+      const row = document.createElement("div");
+      row.className = "task";
+      row.innerHTML = `<span class="box"></span><span class="label">${t}</span>`;
+      row.onclick = () => { row.classList.contains("done") ? done-- : done++; syncTasks(); drop(); };
+      list.append(row);
+    });
+    return { root, jar: root.querySelector(".jar").getContext("2d"), dog: root.querySelector(".dog").getContext("2d"), z: root.querySelector(".z") };
+  });
+
+  function syncTasks() {
+    for (const s of screens) {
+      s.root.querySelectorAll(".task").forEach((r, i) => r.classList.toggle("done", i < done));
+      s.root.querySelector(".count").textContent = `${done} of ${TASKS.length} done`;
+    }
+  }
+
+  /* Jar: pebbles first, glass over them. A new pebble falls in whole-pixel steps. */
+  let falling = null;
+  function drawJar() {
+    const n = Math.min(done + extra, 40);
+    for (const s of screens) {
+      const c = s.jar; c.clearRect(0, 0, 48, 64);
+      for (let i = 0; i < n; i++) {
+        const [x, y] = slot(i);
+        const fy = falling && falling.i === i ? Math.min(y, falling.y) : y;
+        pebble(c, x, fy, PEBBLES[i % PEBBLES.length]);
+      }
+      c.drawImage(jarImg, 0, 0);
+    }
+  }
+  function drop() {
+    const n = Math.min(done + extra, 40);
+    if (n === 0) return drawJar();
+    falling = { i: n - 1, y: 8 };
+    const target = slot(n - 1)[1];
+    const step = () => { falling.y += 4; drawJar(); if (falling.y < target) setTimeout(step, 40); else { falling = null; drawJar(); } };
+    step();
+  }
+
+  /* Dog: two-frame breathing on a 4 fps timer, as dog-host.ts does. Frame B lowers the back by one pixel. */
+  const BREATH = [0, 0, 1, 1, 1, 1, 0, 0];
+  let tick = 0;
+  /* Each move is [image, ms] steps. Wake: 0 asleep … 4 glance, 7 awake, 8 drowsy (~3 s, like dog.ts's).
+     Tilt (replaces spin) starts from wake frame 7: 2 wink, 3-4 tilt with an ear up. Yawn (replaces leaf)
+     starts asleep: 2-3 mouth open, 4 smile, 5-6 settling. */
+  const W = (f, ms) => [wakeImgs[f], ms], T = (f, ms) => [tiltImgs[f], ms], Y = (f, ms) => [yawnImgs[f], ms];
+  const WAKE = [W(1, 150), W(2, 150), W(3, 150), W(4, 450), W(3, 200), W(5, 200), W(6, 150), W(7, 450), W(8, 120), W(7, 500), W(8, 300), W(1, 250), W(0, 0)];
+  const TILT = [W(2, 120), W(3, 120), W(6, 120), W(7, 250), T(1, 150), T(2, 200), T(1, 120), T(3, 150), T(4, 900), T(3, 150), W(7, 400), W(8, 200), W(1, 200), W(0, 0)];
+  const YAWN = [Y(1, 200), Y(2, 180), Y(3, 700), Y(4, 300), Y(5, 200), Y(6, 200), Y(0, 0)];
+  let waking = false;
+  function play(seq) {
+    if (waking) return;
+    waking = true;
+    screens.forEach((s) => (s.z.style.opacity = 0));
+    let i = 0;
+    const step = () => {
+      const [img, ms] = seq[i++];
+      for (const s of screens) { s.dog.clearRect(0, 0, 80, 64); s.dog.drawImage(img, 0, 0); }
+      if (i < seq.length) setTimeout(step, ms); else { waking = false; tick = 0; }
+    };
+    step();
+  }
+  const wake = () => play(WAKE);
+  function drawDog() {
+    if (waking) return; // the wake-up owns the canvas, as CSS owns the pose in dog-host.ts
+    const up = BREATH[tick % BREATH.length];
+    for (const s of screens) {
+      const c = s.dog; c.clearRect(0, 0, 80, 64);
+      if (!up) c.drawImage(dogImg, 0, 0);
+      else { c.drawImage(dogImg, 0, 34, 80, 30, 0, 34, 80, 30); c.drawImage(dogImg, 0, 0, 80, 34, 0, 1, 80, 34); }
+      const zs = Math.floor(tick / 2) % 6;
+      s.z.style.bottom = 112 + zs * 4 + "px"; s.z.style.right = 40 - zs * 2 + "px";
+      s.z.style.opacity = zs < 5 ? 1 : 0;
+    }
+    tick++;
+  }
+  setInterval(drawDog, 250);
+  const start = +new URLSearchParams(location.search).get("pebbles") || 0; // ?pebbles=N to open with a fuller jar
+  done = Math.min(start, TASKS.length); extra = Math.max(0, start - TASKS.length);
+  drawDog(); syncTasks(); drawJar();
+  const q = new URLSearchParams(location.search); // ?wake, ?tilt or ?yawn plays that move on load
+  if (q.has("wake")) wake(); else if (q.has("tilt")) play(TILT); else if (q.has("yawn")) play(YAWN);
+
+  document.getElementById("add").onclick = () => { if (done < TASKS.length) done++; else extra++; syncTasks(); drop(); };
+  document.getElementById("wake").onclick = wake;
+  document.getElementById("tilt").onclick = () => play(TILT);
+  document.getElementById("yawn").onclick = () => play(YAWN);
+  screens.forEach((s) => (s.root.querySelector(".dog").onclick = wake));
+  document.getElementById("reset").onclick = () => { done = 0; extra = 0; syncTasks(); drawJar(); };
+  document.getElementById("rim").onchange = (e) => screens.forEach((s) => s.root.classList.toggle("rim", e.target.checked));
+})();
+</script>

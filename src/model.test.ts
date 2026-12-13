@@ -7,7 +7,9 @@ import {
   contrastRatio,
   shelfSelection,
   SPINE_INK,
+  SPINE_STYLES,
   spineInk,
+  spineStyle,
   addCheckpoint,
   archivedProjects,
   createProject,
@@ -545,6 +547,18 @@ test("book sizes stay in range and never change for a project", () => {
   }
   const widths = new Set(Array.from({ length: 200 }, () => bookSize(newId()).width));
   assert.ok(widths.size > 5, "sizes vary between projects");
+});
+
+test("spine designs: every design is used, and a project always wears the same one", () => {
+  const seen = new Set<number>();
+  for (let i = 0; i < 500; i++) {
+    const id = newId();
+    const s = spineStyle(id);
+    assert.ok(Number.isInteger(s) && s >= 0 && s < SPINE_STYLES, `style ${s}`);
+    assert.equal(spineStyle(id), s);
+    seen.add(s);
+  }
+  assert.equal(seen.size, SPINE_STYLES);
 });
 
 test("the shelf opens the last selected book, else the most recently updated", () => {

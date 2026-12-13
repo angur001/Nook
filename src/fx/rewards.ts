@@ -7,7 +7,7 @@ export const SURPRISE_CHANCE = 0.12;
 /** At least this many completions between two surprises. */
 export const SURPRISE_COOLDOWN = 3;
 
-export type Surprise = "spin" | "leaf";
+export type Surprise = "tilt" | "yawn";
 
 export function createRewards(random: () => number = Math.random) {
   let step = 0;
@@ -23,7 +23,7 @@ export function createRewards(random: () => number = Math.random) {
       sinceSurprise += 1;
       let surprise: Surprise | null = null;
       if (sinceSurprise > SURPRISE_COOLDOWN && random() < SURPRISE_CHANCE) {
-        surprise = random() < 0.5 ? "spin" : "leaf";
+        surprise = random() < 0.5 ? "tilt" : "yawn";
         sinceSurprise = 0;
       }
       return { step, surprise };

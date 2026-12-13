@@ -257,15 +257,28 @@ export function moveProject(data: AppData, id: string, toIndex: number): void {
 
 // ---------- Bookshelf ----------
 
-/** A book's size on the shelf, derived from the project ID so it never changes. */
-export function bookSize(id: string): { width: number; height: number } {
-  // FNV-1a: a small, stable string hash.
+/** FNV-1a: a small, stable string hash. */
+function idHash(id: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < id.length; i++) {
     hash ^= id.charCodeAt(i);
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
+  return hash;
+}
+
+/** A book's size on the shelf, derived from the project ID so it never changes. */
+export function bookSize(id: string): { width: number; height: number } {
+  const hash = idHash(id);
   return { width: 58 + (hash % 15), height: 190 + ((hash >>> 8) % 41) };
+}
+
+/** Spine designs in the pixel art (src/fx/spine.ts). */
+export const SPINE_STYLES = 4;
+
+/** Which spine design a book wears, derived from the project ID like its size. */
+export function spineStyle(id: string): number {
+  return (idHash(id) >>> 16) % SPINE_STYLES;
 }
 
 /** The book to open: the last one selected if it is still on the shelf, else the most recently updated. */

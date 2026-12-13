@@ -4,6 +4,9 @@ import { todayOpenCount } from "../model.ts";
 import { go } from "../router.ts";
 import { data } from "../store.ts";
 
+/** The pixel house next to the title (docs/design/pixel/manifest.md). */
+const LOGO = new URL("../assets/pixel/logo.png", import.meta.url).href;
+
 /** App title plus the Projects / Today tabs and the Settings button. Extra elements go on the right. */
 export function topNav(
   active: "projects" | "today" | "settings",
@@ -28,7 +31,7 @@ export function topNav(
     h(
       "div",
       { class: "nav-left" },
-      h("span", { class: "app-title" }, "Nook"),
+      h("span", { class: "app-title" }, h("img", { class: "app-logo sprite sprite-rim", src: LOGO, alt: "", width: 32, height: 32 }), "Nook"),
       h("nav", { class: "tabs" }, tab("projects", "Projects"), tab("today", "Today", count)),
     ),
     h(

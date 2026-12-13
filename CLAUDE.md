@@ -24,8 +24,8 @@ Back up the data file before changing its format; bump `SCHEMA_VERSION` in model
 ## Non-obvious constraints
 - Windows are `create:false` in tauri.conf.json and built in `setup` after `app.manage(...)`, or commands run before the state exists in release builds.
 - The main window is the only writer of the data file; the capture window talks to it through `src/bridge.ts` events.
-- Both windows need identical `additionalBrowserArgs` (`--disable-gpu` halves memory). Without the GPU, CSS animation is expensive: the dog's sleeping loop runs on a 4 fps timer (`dog-host.ts`), not dog.ts's infinite CSS loops (18-38% CPU).
-- `dog.ts` is user-supplied art: keep it as supplied. styles.css disables its idle loops with `:not(.awake, .spin, .leaf)`: keep the trick classes excluded, or the leaf leaves the dog stuck.
+- Both windows need identical `additionalBrowserArgs` (`--disable-gpu` halves memory). Without the GPU, CSS animation is expensive (an infinite loop cost 18-38% CPU): the dog's sleeping loop runs on a 4 fps timer (`dog-host.ts`) and its moves are timer-stepped canvas frames (`dog.ts`). No infinite CSS loops.
+- Pixel art comes from PixelLab; log every generation in `docs/design/pixel/manifest.md` (raw outputs in `raw/`). App copies live in `src/assets/pixel/`: `dog.png` is one 80x64 sheet (frame order in dog.ts), spine-tint/spine-keep must stay in step with the `STYLES` table in `fx/spine.ts`. Draw sprites at whole-number scale with smoothing off.
 - Theme "system" follows Tauri's window theme, not prefers-color-scheme (unreliable on WebKitGTK).
 - Shortcut recording uses `keyCode` (AZERTY), falling back to `code`.
 - Refocus after a redraw with `focusQuiet` (views/tasks.ts), never plain `focus()`, or the page jumps.

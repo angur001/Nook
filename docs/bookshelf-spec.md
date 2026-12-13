@@ -12,7 +12,8 @@ Read `SPEC.md` and `gamify-spec.md` first. This replaces the project cards on th
 - Leave at least 140 px free at the bottom so the dog never covers content. The jar stays on Today only.
 
 ## 2. Books
-- Spine colour = project colour. Name written vertically, cut with "..." if too long, in dark or light lettering, whichever meets WCAG AA on that colour.
+- Pixel spines: four designs (bands, label plate, stars), one per book derived from the project ID like its size (`spineStyle`). The cover is tinted to exactly the project colour; the gold details stay as drawn. The books stand on a pixel wooden plank under every row (dimmed in the dark theme).
+- Spine colour = project colour. Name written vertically in Silkscreen, cut with "..." if too long, in dark or light lettering, whichever meets WCAG AA on that colour.
 - Width 58 to 72 px and height 190 to 230 px, derived from the project ID so a book never changes size.
 - Order = project order. Drag, or `Alt+←` / `Alt+→`, to reorder.
 

@@ -12,18 +12,31 @@ import {
   moveProject,
   shelfSelection,
   spineInk,
+  spineStyle,
   timeAgo,
   type Project,
 } from "../model.ts";
 import { go, refresh } from "../router.ts";
 import { data, save } from "../store.ts";
 import { motionOK } from "../fx/effects.ts";
+import { spineArt } from "../fx/spine.ts";
 import { topNav } from "./nav.ts";
 import { projectTasksSection } from "./tasks.ts";
 import { openCheckpointDialog } from "./project.ts";
 
 const EASE_OUT = "cubic-bezier(.2,.8,.2,1)";
 const EASE_POP = "cubic-bezier(.34,1.45,.64,1)";
+
+/** A pixel spine in the project colour; the name sits between its top and bottom decorations. */
+function spine(p: Project, size: { width: number; height: number }): HTMLElement {
+  const art = spineArt(p.color, spineStyle(p.id), size.width, size.height);
+  return h(
+    "span",
+    { class: `spine ink-${spineInk(p.color)}` },
+    art.canvas,
+    h("span", { class: "spine-name", style: `top:${art.nameTop}px;bottom:${art.nameBottom}px` }, h("span", {}, p.name)),
+  );
+}
 
 /** The open book, kept across redraws (tab changes, window focus). */
 let selectedId: string | null = null;
@@ -83,14 +96,7 @@ export function homeView(): HTMLElement {
           books[n].button.focus();
         },
       },
-      h(
-        "span",
-        {
-          class: `spine ink-${spineInk(p.color)}`,
-          style: `width:${size.width}px;height:${size.height}px;--project-color:${p.color}`,
-        },
-        h("span", { class: "spine-name" }, p.name),
-      ),
+      spine(p, size),
     );
     button.dataset.id = p.id;
     const slot = h(

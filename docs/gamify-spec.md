@@ -13,8 +13,8 @@ These now live in `src/fx/`.
 | `sounds.ts` | All sounds, synthesised (no audio files) |
 | `rewards.ts` | Combo and surprise rules |
 | `check.ts` | Checkbox with particle burst and hold-to-complete |
-| `jar.ts` | Today's jar and pebble drop |
-| `dog.ts` | Dog: sleep, wake on click, spin, leaf. **Replaces any earlier `dog.ts`**; `mountDog` now returns `{ element, spin, leaf }` |
+| `jar.ts` | Today's jar and pebble drop (pixel art) |
+| `dog.ts` | Pixel dog: sleep, wake on click, head tilt, yawn. `mountDog` returns `{ element, busy, pose, z, tilt, yawn }` |
 
 `design/rewards-preview.html` shows them working together; it is a demo, not app code. Adapt colours to the app theme, keep the behaviour.
 
@@ -23,7 +23,7 @@ These now live in `src/fx/`.
 - After a longer gap it starts again at the bottom. No counter is shown, so there is nothing to lose.
 
 ## 2. Dog surprises
-- On a task completion: 12% chance of a spin or a leaf, with a short twinkle.
+- On a task completion: 12% chance of a head tilt or a yawn, with a short twinkle. (These replaced the spin and the leaf with the pixel dog: they face the viewer, so they need few frames.)
 - At least 3 completions between two surprises.
 - Never while the quick capture window is in use.
 

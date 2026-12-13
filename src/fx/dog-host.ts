@@ -1,9 +1,8 @@
-// Hosts dog.ts in the main window: mounting, the sleeping loop and surprise tricks.
+// Hosts the pixel dog (dog.ts) in the main window: mounting, the sleeping loop and surprises.
 //
-// The sleeping loop (breathing, nodding, drifting z's) is played from a slow timer instead of
-// dog.ts's endless CSS animations: a CSS loop makes the page produce a frame every refresh, and
-// without the GPU that costs 18-38% of a core (the timer: about 1.5%). Wake-up, spin and leaf
-// stay in CSS. The loop only runs while someone is around.
+// The sleeping loop (breathing, drifting z's) runs on a slow timer: a frame every 250 ms costs about
+// 1.5% of a core without the GPU, where an endless CSS loop cost 18-38%. Moves (wake-up, tilt, yawn)
+// are stepped by dog.ts itself. The loop only runs while someone is around.
 import { Window } from "@tauri-apps/api/window";
 import { mountDog } from "./dog.ts";
 import { sounds } from "./sounds.ts";
@@ -13,37 +12,37 @@ const FPS = 4;
 const IDLE_MS = 20_000;
 const CYCLE_MS = 3500;
 const Z2_DELAY_MS = 1200;
-/** Classes dog.ts uses while a CSS animation owns the pose. */
-const BUSY = ["awake", "spin", "leaf"];
 
-/** 0 → 1 → 0 over one cycle, eased like ease-in-out. Poses follow dog.ts's nd-breathe, nd-nod, nd-z. */
+/** 0 → 1 → 0 over one cycle, eased like ease-in-out. */
 const wave = (t: number) => (1 - Math.cos(2 * Math.PI * t)) / 2;
 const phase = (ms: number) => (((ms % CYCLE_MS) + CYCLE_MS) % CYCLE_MS) / CYCLE_MS;
 
-function sleepingLoop(svg: SVGSVGElement) {
-  const body = svg.querySelector<SVGElement>(".body")!;
-  const head = svg.querySelector<SVGElement>(".head")!;
-  const [z1, z2] = svg.querySelectorAll<SVGElement>(".z");
+type Dog = ReturnType<typeof mountDog>;
+
+function sleepingLoop(d: Dog) {
   let timer: ReturnType<typeof setInterval> | undefined;
   const start = performance.now();
 
-  const clear = () => {
-    for (const el of [body, head, z1, z2]) el.removeAttribute("style");
-  };
   const tick = () => {
-    if (BUSY.some((c) => svg.classList.contains(c))) return clear(); // CSS owns the pose
+    if (d.busy()) return; // a move owns the canvas; the z's hide while it runs (styles.css)
     const now = performance.now() - start;
-    const s = wave(phase(now));
-    body.style.transform = `scale(${(1 + 0.02 * s).toFixed(4)},${(1 + 0.05 * s).toFixed(4)})`;
-    head.style.transform = `translateY(${(-1.2 * s).toFixed(2)}px)`;
-    for (const [z, delay] of [[z1, 0], [z2, Z2_DELAY_MS]] as const) {
+    // Breathing out for the middle of each cycle: two whole-pixel poses, nothing in between.
+    d.pose(wave(phase(now)) > 0.5 ? 1 : 0);
+    for (const [z, delay] of [[d.z[0], 0], [d.z[1], Z2_DELAY_MS]] as const) {
       const t = phase(now - delay);
       z.style.opacity = (t < 0.4 ? t / 0.4 : (1 - t) / 0.6).toFixed(2);
-      z.style.transform = `translate(${(-4 + 10 * t).toFixed(1)}px,${(6 - 16 * t).toFixed(1)}px)`;
+      // Whole art pixels (2 px), so the pixel z never lands between pixels.
+      const x = 2 * Math.round(-2 + 5 * t);
+      const y = 2 * Math.round(3 - 8 * t);
+      z.style.transform = `translate(${x}px,${y}px)`;
     }
   };
   return {
-    clear,
+    /** Back to the still sleeping pose. */
+    clear() {
+      for (const z of d.z) z.removeAttribute("style");
+      d.pose(0);
+    },
     set(running: boolean) {
       if (running && timer === undefined) {
         tick();
@@ -62,7 +61,7 @@ interface DogOptions {
   surprisesOn: () => boolean;
 }
 
-let dog: { svg: SVGSVGElement; footer: HTMLElement; tricks: ReturnType<typeof mountDog>; opts: DogOptions } | null = null;
+let dog: { footer: HTMLElement; tricks: Dog; opts: DogOptions } | null = null;
 
 /** Mounts the dog once into its footer. Settings shows or hides the footer. */
 export function setupDog(footer: HTMLElement, opts: DogOptions) {
@@ -72,12 +71,8 @@ export function setupDog(footer: HTMLElement, opts: DogOptions) {
   button.tabIndex = -1;
   button.addEventListener("mousedown", (e) => e.preventDefault());
 
-  const svg = button.querySelector("svg")!;
-  dog = { svg, footer, tricks, opts };
-  const loop = sleepingLoop(svg);
-  button.addEventListener("click", () => {
-    if (svg.classList.contains("awake")) loop.clear(); // hand the pose to the CSS wake-up at once
-  });
+  dog = { footer, tricks, opts };
+  const loop = sleepingLoop(tricks);
 
   // Runs only while someone is around: not when Nook isn't the active window, after IDLE_MS
   // without input, when the dog is hidden, or when animations are off.
@@ -85,8 +80,9 @@ export function setupDog(footer: HTMLElement, opts: DogOptions) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const update = () => {
     const motion = opts.motionOK();
-    if (!motion) loop.clear();
-    loop.set(motion && !idle && !footer.hidden && document.hasFocus());
+    const running = motion && !idle && !footer.hidden && document.hasFocus();
+    if (!running) loop.clear();
+    loop.set(running);
   };
   const active = () => {
     clearTimeout(timer);
@@ -113,17 +109,14 @@ export function setupDog(footer: HTMLElement, opts: DogOptions) {
 }
 
 /**
- * A spin or a leaf with a short twinkle. Skipped when surprises, animations or the dog are off,
+ * A head tilt or a yawn with a short twinkle. Skipped when surprises, animations or the dog are off,
  * while the dog is already doing something, and while the quick capture window is open.
  */
 export async function dogSurprise(kind: Surprise): Promise<void> {
   if (!dog) return;
-  const { svg, footer, tricks, opts } = dog;
-  if (!opts.surprisesOn() || !opts.motionOK() || footer.hidden) return;
-  if (BUSY.some((c) => svg.classList.contains(c))) return;
+  const { footer, tricks, opts } = dog;
+  if (!opts.surprisesOn() || !opts.motionOK() || footer.hidden || tricks.busy()) return;
   const capture = await Window.getByLabel("capture");
   if (capture && (await capture.isVisible().catch(() => false))) return;
-  if (kind === "spin") tricks.spin();
-  else tricks.leaf();
-  if (BUSY.some((c) => svg.classList.contains(c))) sounds.surprise();
+  if (kind === "tilt" ? tricks.tilt() : tricks.yawn()) sounds.surprise();
 }

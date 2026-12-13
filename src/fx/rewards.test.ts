@@ -30,11 +30,11 @@ test("surprises: about 12%, and at least 3 completions between two surprises", (
   assert.equal(SURPRISE_COOLDOWN, 3);
 
   // The random source is only asked once the cooldown has passed: first the chance (0.11 is
-  // under 12%, 0.13 over it), then spin (< 0.5) or leaf.
+  // under 12%, 0.13 over it), then a head tilt (< 0.5) or a yawn.
   const kinds: string[] = [];
   const seq = [0.11, 0.2, 0.13, 0.11, 0.7];
   const r = createRewards(() => seq.shift() ?? 1);
   for (let i = 0; i < 6; i++) kinds.push(String(r.taskDone(i * MIN).surprise));
-  assert.deepEqual(kinds, ["spin", "null", "null", "null", "null", "leaf"]);
+  assert.deepEqual(kinds, ["tilt", "null", "null", "null", "null", "yawn"]);
   assert.equal(seq.length, 0, "no extra random calls during the cooldown");
 });

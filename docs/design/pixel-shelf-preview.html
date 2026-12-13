@@ -1,0 +1,142 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nook pixel bookshelf test</title>
+<!-- Pixel bookshelf test (demo, not app code). Sprites: docs/design/pixel/, log in pixel/manifest.md.
+     Spines: spine-tint.png is multiplied by the project colour, spine-keep.png (gold, labels) drawn over it.
+     Each book is cut into slices so any width/height keeps its decorations crisp. -->
+<style>
+@font-face { font-family: "Nunito"; src: url("../../src/assets/fonts/Nunito-wght.ttf"); font-weight: 200 1000; }
+@font-face { font-family: "Silkscreen"; src: url("pixel/fonts/Silkscreen-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Silkscreen"; src: url("pixel/fonts/Silkscreen-Bold.ttf"); font-weight: 700; }
+
+.theme {
+  --bg: #faf3e8; --text: #3e2f28; --muted: #6e5a50; --line: #eadfcf;
+  --spine-ink-dark: #23191a; --spine-ink-light: #fff8ef; --book-outline: var(--text);
+  --book-shadow: rgba(62, 47, 40, 0.28);
+  --plank-filter: none;           /* the plank sprite, dimmed in the dark theme */
+  --heading: "Silkscreen", "Nunito", sans-serif;
+}
+.theme.dark {
+  --bg: #221b17; --text: #f1e6d8; --muted: #bba99a; --line: #3e322b;
+  --book-shadow: rgba(0, 0, 0, 0.4);
+  --plank-filter: brightness(0.62) saturate(0.9);
+}
+body { margin: 0; font-family: "Nunito", system-ui, sans-serif; background: #8a7a6e; }
+header.top { padding: 16px 24px 4px; color: #fff8ef; }
+header.top h1 { font: 700 20px "Nunito"; margin: 0 0 4px; }
+header.top p { margin: 0; font-size: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 24px 24px; }
+@media (max-width: 1250px) { .pair { grid-template-columns: 1fr; } }
+.theme { background: var(--bg); color: var(--text); border-radius: 6px; padding: 18px 20px 30px; overflow: hidden; }
+h2 { font: 700 28px var(--heading); margin: 0 0 4px; }
+
+.shelf { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 0 8px; padding-top: 40px; height: 270px; }
+/* The plank: the sprite's end caps at each side, its middle repeated. Books stand 8px into its top face. */
+.plank { position: absolute; left: 0; right: 0; bottom: -24px; height: 32px; filter: var(--plank-filter);
+  background: url("pixel/plank-tile.png") 0 0 / 240px 32px repeat-x; image-rendering: pixelated; }
+.plank::before, .plank::after { content: ""; position: absolute; top: 0; width: 8px; height: 32px; background: url("pixel/plank.png") 0 0 / 256px 32px; image-rendering: pixelated; }
+.plank::before { left: 0; }
+.plank::after { right: 0; background-position: right 0; }
+
+.book { position: relative; z-index: 1; border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: flex-end; outline: none; }
+.spine { position: relative; transform-origin: 50% 100%; transition: transform .26s ease-in-out, filter .26s ease-in-out; }
+.spine canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.spine-name { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
+  writing-mode: vertical-rl; font: 700 12px var(--heading); white-space: nowrap; overflow: hidden; }
+.spine-name span { overflow: hidden; text-overflow: ellipsis; max-height: 100%; }
+.ink-dark { color: var(--spine-ink-dark); }
+.ink-light { color: var(--spine-ink-light); }
+@media (hover: hover) {
+  .book[aria-pressed="false"]:hover .spine { transform: translateY(-10px) rotate(-2deg); filter: brightness(1.08) drop-shadow(0 10px 8px var(--book-shadow)); transition: transform .18s cubic-bezier(.2,.8,.2,1), filter .18s; }
+}
+.book[aria-pressed="true"] .spine { transform: translateY(-18px); filter: drop-shadow(0 14px 10px var(--book-shadow)); transition: transform .22s cubic-bezier(.34,1.45,.64,1), filter .22s; }
+.book:focus-visible .spine { outline: 3px solid var(--book-outline); outline-offset: 3px; }
+.note { color: var(--muted); font-size: 14px; margin: 40px 0 0; }
+</style>
+
+<header class="top">
+  <h1>Nook pixel bookshelf test: light and dark</h1>
+  <p>Hover a book, click to open it. Spine colour = project colour, sizes and styles come from the project.</p>
+</header>
+<div class="pair">
+  <section class="theme light"></section>
+  <section class="theme dark"></section>
+</div>
+
+<script>
+const PROJECTS = [ // = model.ts PROJECT_COLORS
+  ["Nook app", "#A85A3C"], ["Garden", "#8FA583"], ["Learn Japanese", "#E3B566"],
+  ["Wedding plans", "#D4A0A0"], ["Bike repair", "#9DB0BC"], ["Reading list 2027", "#B9A6C4"],
+];
+const INK = { dark: "#23191A", light: "#FFF8EF" }; // = model.ts SPINE_INK
+
+/* The four spine designs in spines.png (art pixels): left edge x, rows that are the top and bottom
+   decorations, a plain row to repeat, and the columns next to each edge to repeat for width. */
+const STYLES = [
+  { x: 12, top: 42, bottom: 103, plain: 60 },  // label plate + bands
+  { x: 40, top: 33, bottom: 95, plain: 60 },   // double bands
+  { x: 68, top: 24, bottom: 107, plain: 60 },  // stars
+  { x: 96, top: 40, bottom: 107, plain: 60 },  // label + star
+];
+const Y0 = 10, Y1 = 118, W0 = 20; // every design spans rows 10-117 and 20 columns
+
+/* Contrast picks the ink, like model.ts spineInk(). */
+const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const ink = (c) => (ratio(c, INK.dark) >= ratio(c, INK.light) ? "dark" : "light");
+
+/* Stand-in for model.ts bookSize(id): width 58-72, height 190-230, even so they map onto 2x art pixels. */
+function size(i) { const h = (i * 2654435761) >>> 0; return { w: 29 + (h % 8), h: 95 + ((h >>> 4) % 21), style: (h >>> 9) % 4 }; }
+
+const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+
+/* Draws one design at art size w x h: columns 0-4 and 15-19 kept, columns 4 and 15 repeated to widen
+   (they continue each band/label row), then the top and bottom slices kept and the plain row repeated. */
+function drawSpine(src, st, w, h) {
+  const wide = document.createElement("canvas"); wide.width = w; wide.height = Y1 - Y0;
+  const g = wide.getContext("2d"); g.imageSmoothingEnabled = false;
+  const extra = w - W0, l = Math.floor(extra / 2), r = extra - l, H = Y1 - Y0;
+  g.drawImage(src, st.x, Y0, 5, H, 0, 0, 5, H);                       // cols 0-4
+  g.drawImage(src, st.x + 4, Y0, 1, H, 5, 0, l, H);                   // col 4 repeated
+  g.drawImage(src, st.x + 5, Y0, 10, H, 5 + l, 0, 10, H);             // cols 5-14
+  g.drawImage(src, st.x + 15, Y0, 1, H, 15 + l, 0, r, H);             // col 15 repeated
+  g.drawImage(src, st.x + 15, Y0, 5, H, 15 + l + r, 0, 5, H);         // cols 15-19
+  const out = document.createElement("canvas"); out.width = w; out.height = h;
+  const o = out.getContext("2d"); o.imageSmoothingEnabled = false;
+  const top = st.top - Y0, bottom = Y1 - st.bottom, mid = h - top - bottom;
+  o.drawImage(wide, 0, 0, w, top, 0, 0, w, top);
+  o.drawImage(wide, 0, st.plain - Y0, w, 1, 0, top, w, mid);
+  o.drawImage(wide, 0, st.bottom - Y0, w, bottom, 0, h - bottom, w, bottom);
+  return out;
+}
+
+(async () => {
+  const [tintImg, keepImg] = await Promise.all([load("pixel/spine-tint.png"), load("pixel/spine-keep.png")]);
+  for (const root of document.querySelectorAll(".theme")) {
+    root.innerHTML = `<h2>Projects</h2><div class="shelf"><div class="plank"></div></div><p class="note">The open book (pages) stays as the app has it: paper in both themes.</p>`;
+    const shelf = root.querySelector(".shelf");
+    PROJECTS.forEach(([name, color], i) => {
+      const { w, h, style } = size(i + 1);
+      const st = STYLES[style];
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+      // Tint: the grey layer multiplied by the project colour, clipped back to the spine's shape.
+      x.drawImage(drawSpine(tintImg, st, w, h), 0, 0);
+      x.globalCompositeOperation = "multiply"; x.fillStyle = color; x.fillRect(0, 0, w, h);
+      x.globalCompositeOperation = "destination-in"; x.drawImage(drawSpine(tintImg, st, w, h), 0, 0);
+      x.globalCompositeOperation = "source-over"; x.drawImage(drawSpine(keepImg, st, w, h), 0, 0);
+      c.style.width = w * 2 + "px"; c.style.height = h * 2 + "px";
+
+      const book = document.createElement("button");
+      book.className = "book"; book.setAttribute("aria-pressed", i === 0 ? "true" : "false"); book.title = name;
+      const spine = document.createElement("div"); spine.className = "spine";
+      const label = document.createElement("div");
+      label.className = `spine-name ink-${ink(color)}`;
+      label.style.top = (st.top - Y0) * 2 + 4 + "px"; label.style.bottom = (Y1 - st.bottom) * 2 + 4 + "px";
+      label.innerHTML = `<span>${name}</span>`;
+      spine.append(c, label); book.append(spine); shelf.append(book);
+      book.onclick = () => { shelf.querySelectorAll(".book").forEach((b) => b.setAttribute("aria-pressed", b === book)); };
+    });
+  }
+})();
+</script>

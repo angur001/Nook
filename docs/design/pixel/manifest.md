@@ -1,0 +1,30 @@
+# Pixel art manifest
+
+Every PixelLab generation for the pixel overhaul. Raw outputs are in `raw/`; the files next to this one are what the previews use.
+
+Shared palette: `palette.png` (20 colours: the theme colours from `src/styles.css` plus golden-retriever tones `#f3dca8`, `#b8784a`). It was passed as `color_image_base64` (forced palette) to every generation below.
+
+| Date | File | Tool | Settings | Cost | Notes |
+|---|---|---|---|---|---|
+| 2026-12-13 | `raw/dog-sleep.png` (80x64) | create_image_pixflux | "cute golden retriever puppy sleeping curled up, lying down, eyes closed, fluffy ears, side view, cozy"; side view, black outline, basic shading, medium detail, seed 7, no background | 1 | Used as is: `dog-sleep.png`. Faces the viewer more than side-on. |
+| 2026-12-13 | `raw/jar.png` (48x64) | create_image_pixflux | "empty glass jar with a wooden cork lid, clear glass, small highlight, front view, simple cute item icon"; side view, black outline, basic shading, low detail, seed 7, no background | 1 | `jar.png` = raw jar with its cream glass inside and floor made translucent (alpha 60 and 110), so pebbles show through. |
+| 2026-12-13 | `raw/logo.png` (32x32) | create_image_pixflux | "tiny cozy house icon with a warm glowing window and a small heart, rounded roof, cute app logo, front view"; black outline, flat shading, low detail, seed 7, no background | 1 | Used as is: `logo.png`. |
+| 2026-12-13 | `raw/dog-awake-key.png` (80x64) | create_image_pixflux (img2img from `dog-sleep.png`, strength 170) | "same cute golden retriever puppy lying down, now awake: head lifted up, eyes wide open, ears perked, happy surprised face"; black outline, seed 7, forced palette | 1 | Not used: eyes open but the head stayed down and the face read as sad. |
+| 2026-12-13 | `raw/dog-wake/frame_0-8.png` (80x64) | animate_image (first frame `dog-sleep.png`, 8 frames) | "sleeping puppy wakes up: lifts its head, opens its eyes, ears perk up, looks around happily, stays lying down"; seed 7, no background | 1 | Frame 0 is the input. animate_image takes no palette, so frames came back with ~30 colours: `dog-wake/` holds them snapped to `dog-sleep.png`'s colours + `palette.png` (nearest colour, redmean). The preview plays 1-2-3-4-3-5-6-7-8-7-8-1-0 (~3 s): 4 is a glance, 8 a drowsy blink. |
+| 2026-12-13 | `raw/dog-tilt-try1/frame_0-4.png` (80x64) | animate_image (first frame `dog-wake/frame_7.png`, 4 frames) | "puppy lying down tilts its head to one side curiously, one ear flops, then holds the tilt; stays lying down, body still"; seed 7 | 1 | Not used: the head barely tilts, reads as a sleepy blink. |
+| 2026-12-13 | `raw/dog-tilt/frame_0-4.png` (80x64) | animate_image (first frame `dog-wake/frame_7.png`, 4 frames) | "head tilt: the puppy rotates its whole head sideways about 20 degrees to its right, like a curious dog hearing a sound, eyes stay wide open, one ear lifts; body stays still lying down"; seed 21 | 1 | Snapped into `dog-tilt/`. 2 is a wink, 3-4 the tilt with an ear up. Replaces the spin surprise. Preview: wake to frame 7, tilt, hold, back, fall asleep (~3.3 s). |
+| 2026-12-13 | `raw/dog-yawn/frame_0-6.png` (80x64) | animate_image (first frame `dog-sleep.png`, 6 frames) | "sleeping puppy yawns with eyes closed: mouth opens wide, tongue curls, head stretches up a little, then mouth closes and it settles back to sleep; stays lying down"; seed 7 | 1 | Snapped into `dog-yawn/`. 2-3 mouth open, 4 smile, 5-6 settling. Replaces the leaf surprise. Preview ~1.8 s. |
+| 2026-12-13 | `raw/spines.png` (128x128) | create_image_pixflux | "four tall narrow hardcover book spines standing upright side by side, front view, each with a plain light grey cloth cover and a different simple gold decoration: two thin bands near top and bottom, a small label plate at the top, a little star at top and bottom, ribbed bands at the top; the long middle of each spine is plain and empty"; side view, black outline, basic shading, low detail, seed 7, no background, no forced palette (greys needed for tinting) | 1 | Four 20x108 designs at x = 12, 40, 68, 96. Split into `spine-tint.png` (greys rescaled so the cover grey is white, multiplied by the project colour) and `spine-keep.png` (gold and white details). `pixel-shelf-preview.html` slices them to any book size. |
+| 2026-12-13 | `raw/plank.png` (128x16) | create_image_pixflux | "long horizontal wooden bookshelf plank seen from the front, warm honey brown wood grain, lighter top edge, darker bottom edge, simple and tileable"; side view, lineless, basic shading, low detail, seed 7, forced palette | 1 | `plank.png` as is (end caps); `plank-tile.png` = columns 4-123, repeats without seams. Dimmed with a CSS filter in the dark theme. |
+
+Not generated:
+- Pebbles are drawn in code (6x4 art pixels, outline, highlight) so they keep jar.ts's five colours.
+- Heading font: Silkscreen (SIL OFL 1.1), from github.com/google/fonts, in `fonts/` with its licence. Pixelify Sans was compared and dropped (its 5 reads as an S).
+
+Owner's verdict on the style test (2026-12-13): Silkscreen headings, keep the light rim round sprites in dark, keep this dog for now.
+
+## In the app (2026-12-13)
+App copies are in `src/assets/pixel/`, built from the files here:
+- `dog.png`: one 1520x64 sheet of 80x64 frames: 0-8 = `dog-wake/` (0 asleep), 9-12 = `dog-tilt/` 1-4, 13-18 = `dog-yawn/` 1-6. Played by `src/fx/dog.ts`.
+- `jar-back.png` (translucent glass, alpha x0.6) and `jar-front.png` (opaque outline, lid, shine), split from `jar.png` so the pebbles sit between them and stay clear in the dark theme.
+- `logo.png`, `spine-tint.png`, `spine-keep.png` as here; `shelf-row.png` = `plank-tile.png` at the bottom of a 120x155 tile (one 310px shelf row at 2x).

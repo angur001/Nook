@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nook full pixel font test</title>
+<!-- Full pixel font test (demo, not app code): every text in a pixel font, not only headings.
+     Fonts: pixel/fonts (Silkscreen) and pixel/fonts/trial (candidates), all SIL OFL. -->
+<style>
+@font-face { font-family: "Nunito"; src: url("../../src/assets/fonts/Nunito-wght.ttf"); font-weight: 200 1000; }
+@font-face { font-family: "Silkscreen"; src: url("pixel/fonts/Silkscreen-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Silkscreen"; src: url("pixel/fonts/Silkscreen-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "Pixelify Sans"; src: url("pixel/fonts/trial/PixelifySans-wght.ttf"); font-weight: 400 700; }
+@font-face { font-family: "VT323"; src: url("pixel/fonts/trial/VT323-Regular.ttf"); }
+@font-face { font-family: "DotGothic16"; src: url("pixel/fonts/trial/DotGothic16-Regular.ttf"); }
+
+/* Theme colours = src/styles.css. */
+.theme {
+  --bg: #faf3e8; --card: #fffbf5; --text: #3e2f28; --muted: #6e5a50; --terracotta: #a85a3c; --sage-dark: #6f8a63;
+  --honey: #e3b566; --line: #eadfcf; --border-strong: #dccbb4; --sunken: #f1e6d6; --input: #fff; --on-accent: #fff;
+  --check-border: #c2ad97; --switch-off: #d9cbb9; --knob: #fff; --pixel-drop: #eadfcf; --sprite-rim: transparent;
+}
+.theme.dark {
+  --bg: #221b17; --card: #2d2420; --text: #f1e6d8; --muted: #bba99a; --terracotta: #d98a68; --sage-dark: #9db58f;
+  --honey: #e8c27a; --line: #3e322b; --border-strong: #5a4a40; --sunken: #1d1714; --input: #261e1a; --on-accent: #241a15;
+  --check-border: #85715f; --switch-off: #4b3e36; --knob: #f1e6d8; --pixel-drop: #171210; --sprite-rim: #f1e6d8;
+}
+
+/* The fonts under test. Each has its own size: pixel fonts are sharpest at multiples of their grid. */
+.theme { --head: "Silkscreen"; --head-size: 24px; --body: "Nunito"; --body-size: 15px; --small: 13px; --line-h: 1.5; }
+.f-silk { --body: "Silkscreen"; --body-size: 12px; --small: 10px; --line-h: 1.7; }
+.f-pixelify { --body: "Pixelify Sans"; --body-size: 16px; --small: 14px; --line-h: 1.4; }
+.f-vt { --body: "VT323"; --body-size: 20px; --small: 18px; --line-h: 1.15; }
+.f-dot { --body: "DotGothic16"; --body-size: 16px; --small: 14px; --line-h: 1.45; }
+
+body { margin: 0; font-family: "Nunito", system-ui, sans-serif; background: #8a7a6e; }
+header.top { padding: 16px 24px 4px; color: #fff8ef; }
+header.top h1 { font: 700 20px "Nunito"; margin: 0 0 8px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; align-items: center; }
+.controls label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 24px 24px; }
+@media (max-width: 1150px) { .pair { grid-template-columns: 1fr; } }
+
+.theme { position: relative; background: var(--bg); color: var(--text); border-radius: 6px; padding: 18px 22px 150px;
+  font-family: var(--body), "Nunito", sans-serif; font-size: var(--body-size); line-height: var(--line-h); overflow: hidden; }
+.pixel { box-shadow: 0 -2px 0 0 var(--border-strong), 0 2px 0 0 var(--border-strong), -2px 0 0 0 var(--border-strong), 2px 0 0 0 var(--border-strong), 0 6px 0 0 var(--pixel-drop); }
+.bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 22px var(--head); color: var(--terracotta); }
+.brand img, .sprite { image-rendering: pixelated; }
+.rim { filter: drop-shadow(2px 0 0 var(--sprite-rim)) drop-shadow(-2px 0 0 var(--sprite-rim)) drop-shadow(0 2px 0 var(--sprite-rim)) drop-shadow(0 -2px 0 var(--sprite-rim)); }
+.tabs { display: flex; gap: 4px; background: var(--sunken); padding: 3px; }
+.tab { font: 700 13px var(--head); padding: 5px 12px; color: var(--muted); }
+.tab.on { background: var(--card); color: var(--text); }
+.badge { background: var(--honey); color: #3e2f28; font-size: 11px; padding: 0 5px; margin-left: 4px; }
+h2 { font: 700 var(--head-size) var(--head); margin: 0 0 12px; }
+h2 small { font: 400 var(--body-size) var(--body); color: var(--muted); margin-left: 8px; }
+h3 { font: 700 14px var(--head); margin: 0 0 10px; }
+.card { background: var(--card); padding: 16px 18px; margin-bottom: 22px; }
+.add { display: flex; gap: 10px; margin-bottom: 8px; }
+.field { flex: 1; background: var(--input); padding: 8px 12px; color: var(--muted); box-shadow: 0 -2px 0 0 var(--line), 0 2px 0 0 var(--line), -2px 0 0 0 var(--line), 2px 0 0 0 var(--line); }
+.muted { color: var(--muted); font-size: var(--small); }
+.task { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+.box { width: 18px; height: 18px; flex: none; box-shadow: 0 -2px 0 0 var(--check-border), 0 2px 0 0 var(--check-border), -2px 0 0 0 var(--check-border), 2px 0 0 0 var(--check-border); }
+.task.done .box { background: var(--sage-dark); box-shadow: none; }
+.task.done span:last-child { color: var(--muted); text-decoration: line-through; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; }
+.row b { font-weight: 700; display: block; }
+.switch { width: 40px; height: 22px; flex: none; background: var(--sage-dark); position: relative; }
+.switch::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; background: var(--knob); }
+.btns { display: flex; gap: 10px; margin-top: 10px; }
+.btn { padding: 6px 14px; background: var(--card); box-shadow: 0 -2px 0 0 var(--line), 0 2px 0 0 var(--line), -2px 0 0 0 var(--line), 2px 0 0 0 var(--line); }
+.btn.primary { background: var(--terracotta); color: var(--on-accent); box-shadow: none; }
+.pill { display: inline-block; font-size: var(--small); padding: 0 8px; background: var(--sage-dark); color: var(--on-accent); margin-right: 8px; }
+.dog { position: absolute; right: 22px; bottom: 12px; width: 160px; }
+.jar { position: absolute; left: 22px; bottom: 12px; width: 96px; }
+</style>
+
+<header class="top">
+  <h1>Nook: full pixel font test (body text too)</h1>
+  <div class="controls">
+    <span>Body text:</span>
+    <label><input type="radio" name="f" value="" > Nunito (today)</label>
+    <label><input type="radio" name="f" value="f-silk"> Silkscreen</label>
+    <label><input type="radio" name="f" value="f-pixelify" checked> Pixelify Sans</label>
+    <label><input type="radio" name="f" value="f-vt"> VT323</label>
+    <label><input type="radio" name="f" value="f-dot"> DotGothic16</label>
+  </div>
+</header>
+<div class="pair">
+  <section class="theme light"></section>
+  <section class="theme dark"></section>
+</div>
+
+<template id="screen">
+  <div class="bar">
+    <div class="brand"><img class="rim" src="pixel/logo.png" width="32" height="32" alt="">Nook</div>
+    <div class="tabs"><span class="tab">Projects</span><span class="tab on">Today<span class="badge">3</span></span></div>
+  </div>
+  <h2>Today<small>Sunday 13 December</small></h2>
+  <div class="card pixel">
+    <div class="add"><span class="field">Add a task for today and press Enter</span></div>
+    <p class="muted">3 tasks left · 1,250 words · 09:45 · 5 of 5 done</p>
+    <div class="task"><span class="box"></span><span>Reply to the landlord about the boiler</span></div>
+    <div class="task"><span class="box"></span><span>Read 20 pages of "The Left Hand of Darkness"</span></div>
+    <div class="task done"><span class="box"></span><span>Water the plants (basil, mint &amp; fern)</span></div>
+  </div>
+  <div class="card pixel">
+    <h3>Nook app</h3>
+    <p><span class="pill">Now</span>Pixel art is in the app; testing the jar and the shelf.</p>
+    <p><span class="pill">Next</span>Decide on the body font, then commit.</p>
+    <p class="muted">Updated 2 min ago</p>
+    <div class="btns"><span class="btn">+ Checkpoint</span><span class="btn primary">Open project</span></div>
+  </div>
+  <div class="card pixel">
+    <h3>Appearance</h3>
+    <div class="row"><div><b>Sleeping dog</b><span class="muted">A little dog naps at the bottom of the window. Click it to wake it up.</span></div><span class="switch"></span></div>
+    <div class="row"><div><b>Animations</b><span class="muted">Confetti, pulses and the little celebration. Nook also follows your system's "reduce motion" setting.</span></div><span class="switch"></span></div>
+  </div>
+  <img class="jar sprite" src="pixel/jar.png" alt="">
+  <img class="dog sprite rim" src="pixel/dog-sleep.png" alt="">
+</template>
+
+<script>
+for (const root of document.querySelectorAll(".theme")) root.append(document.getElementById("screen").content.cloneNode(true));
+const apply = (v) => document.querySelectorAll(".theme").forEach((t) => { t.classList.remove("f-silk", "f-pixelify", "f-vt", "f-dot"); if (v) t.classList.add(v); });
+document.querySelectorAll("input[name=f]").forEach((r) => (r.onchange = () => apply(r.value)));
+apply(new URLSearchParams(location.search).get("font") ?? "f-pixelify"); // ?font=f-silk|f-pixelify|f-vt|f-dot|
+const pick = new URLSearchParams(location.search).get("font");
+if (pick !== null) document.querySelector(`input[name=f][value="${pick}"]`).checked = true;
+</script>

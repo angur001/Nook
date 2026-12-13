@@ -9,6 +9,23 @@
   font-display: block;
 }
 
+/* Silkscreen for headings (SIL Open Font License, see assets/fonts/Silkscreen-OFL.txt). */
+@font-face {
+  font-family: "Silkscreen";
+  src: url("./assets/fonts/Silkscreen-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Silkscreen";
+  src: url("./assets/fonts/Silkscreen-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
 :root {
   --bg: #faf3e8;
   --card: #fffbf5;
@@ -27,7 +44,9 @@
   --radius-small: 10px;
   --shadow: 0 1px 2px rgba(62, 47, 40, 0.06), 0 4px 14px rgba(62, 47, 40, 0.06);
   --shadow-hover: 0 2px 4px rgba(62, 47, 40, 0.07), 0 8px 24px rgba(62, 47, 40, 0.09);
-  --font: "Nunito", ui-rounded, "Segoe UI", system-ui, "Cantarell", "Ubuntu", sans-serif;
+  /* All text is pixel (owner's choice); Nunito stays as the fallback for characters Silkscreen lacks. */
+  --font: "Silkscreen", "Nunito", ui-rounded, "Segoe UI", system-ui, "Cantarell", "Ubuntu", sans-serif;
+  --font-pixel: var(--font);
   --input: #fff;
   --hover: #fff7ec;
   --sunken: #f1e6d6;
@@ -50,16 +69,16 @@
   --strike: rgba(110, 90, 80, 0.5);
   --backdrop: rgba(62, 47, 40, 0.25);
   --banner-shadow: rgba(62, 47, 40, 0.18);
-  --jar: #b9a58f;
-  --jar-glass: rgba(255, 255, 255, 0.2);
-  --jar-shine: rgba(255, 255, 255, 0.85);
-  --plank: #c4a185;
+  /* Pixel art (docs/design/pixel/): a light rim keeps the dark-outlined sprites readable in the dark. */
+  --sprite-rim: transparent;
+  --plank-filter: none;
+  --pixel-edge: var(--border-strong);
+  --pixel-drop: var(--line);
   --paper: #fffbf5;
   --paper-row: #f6eddf;
   --paper-line: #eadfcf;
   --paper-shadow: 0 10px 30px rgba(62, 47, 40, 0.14);
   --book-shadow: rgba(62, 47, 40, 0.28);
-  --book-cap: rgba(0, 0, 0, 0.18);
   --spine-ink-dark: #23191a; /* = SPINE_INK in model.ts: lettering picked for AA on each project colour */
   --spine-ink-light: #fff8ef;
   --book-outline: var(--text);
@@ -106,10 +125,9 @@
   --strike: rgba(187, 169, 154, 0.55);
   --backdrop: rgba(12, 8, 6, 0.6);
   --banner-shadow: rgba(0, 0, 0, 0.45);
-  --jar: #9c877a;
-  --jar-glass: rgba(255, 251, 245, 0.07);
-  --jar-shine: rgba(255, 251, 245, 0.35);
-  --plank: #6b4a38;
+  --sprite-rim: #f1e6d8;
+  --plank-filter: brightness(0.62) saturate(0.9);
+  --pixel-drop: #171210;
   --paper-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   --book-shadow: rgba(0, 0, 0, 0.4);
   color-scheme: dark;
@@ -125,7 +143,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 12px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -201,10 +219,30 @@ code {
 }
 
 .app-title {
-  font-size: 26px;
-  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-pixel);
+  font-size: 22px;
+  font-weight: 700;
   color: var(--terracotta);
-  letter-spacing: -0.01em;
+}
+
+.app-logo {
+  width: 32px;
+  height: 32px;
+}
+
+/* Pixel sprites: whole pixels. The dark-outlined ones (dog, logo) get a one-art-pixel light rim in
+   the dark theme; the jar does not need one, and its see-through glass would turn milky under it. */
+.sprite {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.sprite-rim {
+  filter: drop-shadow(2px 0 0 var(--sprite-rim)) drop-shadow(-2px 0 0 var(--sprite-rim)) drop-shadow(0 2px 0 var(--sprite-rim))
+    drop-shadow(0 -2px 0 var(--sprite-rim));
 }
 
 .empty {
@@ -270,7 +308,7 @@ code {
 
 .btn-small {
   padding: 2px 10px;
-  font-size: 13px;
+  font-size: 11px;
 }
 
 .input {
@@ -294,7 +332,7 @@ code {
 }
 
 .input-title {
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 800;
   padding: 2px 8px;
   max-width: 480px;
@@ -307,13 +345,13 @@ code {
 
 .field-label {
   font-weight: 700;
-  font-size: 13px;
+  font-size: 11px;
   color: var(--muted);
 }
 
 .form-error {
   color: var(--danger);
-  font-size: 13px;
+  font-size: 11px;
   min-height: 1em;
 }
 
@@ -322,22 +360,27 @@ code {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: 10px;
   color: var(--muted);
   margin-right: 4px;
 }
 
 /* ---------- Cards ---------- */
 
+/* Cards are pixel boxes: stepped corners and a hard drop, one art pixel (2px) each. */
 .card {
   background: var(--card);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow:
+    0 -2px 0 0 var(--pixel-edge),
+    0 2px 0 0 var(--pixel-edge),
+    -2px 0 0 0 var(--pixel-edge),
+    2px 0 0 0 var(--pixel-edge),
+    0 6px 0 0 var(--pixel-drop);
   padding: 18px 20px;
 }
 
 .card-title {
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
@@ -373,7 +416,7 @@ code {
 
 .label {
   display: inline-block;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -391,8 +434,9 @@ code {
 /* ---------- Project page ---------- */
 
 .project-title {
-  font-size: 26px;
-  font-weight: 800;
+  font-family: var(--font-pixel);
+  font-size: 24px;
+  font-weight: 700;
   overflow-wrap: anywhere;
   cursor: text;
   border-bottom: 4px solid var(--project-color, transparent);
@@ -419,8 +463,9 @@ code {
 }
 
 .section-title {
-  font-size: 15px;
-  font-weight: 800;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .checkpoint-form {
@@ -440,7 +485,7 @@ code {
   border-radius: var(--radius);
   border: 2px dashed var(--project-color);
   color: var(--text);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -489,7 +534,7 @@ code {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -598,6 +643,8 @@ code {
   background: transparent;
   border-radius: 999px;
   padding: 5px 14px;
+  font-family: var(--font-pixel);
+  font-size: 13px;
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
@@ -619,7 +666,7 @@ code {
 .badge {
   background: var(--honey);
   color: var(--on-honey);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
   border-radius: 999px;
   min-width: 18px;
@@ -629,7 +676,7 @@ code {
 }
 
 .small {
-  font-size: 13px;
+  font-size: 11px;
 }
 
 /* ---------- Tasks ---------- */
@@ -852,7 +899,7 @@ code {
   border: none;
   border-radius: 999px;
   padding: 2px 10px 2px 8px;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
   background: var(--chip);
   color: var(--text);
@@ -873,7 +920,7 @@ code {
   cursor: pointer;
   color: var(--muted);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 11px;
   padding: 4px 2px;
 }
 
@@ -890,7 +937,7 @@ code {
   width: 100%;
   border-collapse: collapse;
   margin-top: 12px;
-  font-size: 14px;
+  font-size: 11px;
 }
 
 .key-table caption {
@@ -914,7 +961,7 @@ code {
 
 kbd {
   font-family: inherit;
-  font-size: 13px;
+  font-size: 11px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -934,21 +981,30 @@ kbd {
   pointer-events: none;
 }
 
-/* The jar takes its colours from the theme. */
+/* The pixel jar (fx/jar.ts): 48x64 art pixels at 2x; "+n" when it overflows. */
 .jar {
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  color: var(--jar);
+  position: relative;
+  width: 96px;
+  height: 128px;
   transform-origin: 50% 100%;
 }
 
-.jar-glass {
-  fill: var(--jar-glass);
+.jar canvas {
+  display: block;
+  width: 96px;
+  height: 128px;
 }
 
-.jar-shine {
-  stroke: var(--jar-shine);
+.jar-more {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 /* Projects, Today and Settings share one frame: same width, same header, same title row,
@@ -976,8 +1032,42 @@ kbd {
   line-height: 0;
 }
 
+/* The pixel dog (fx/dog.ts): 80x64 art pixels at 2x, two z's drifting up while it sleeps. */
 #dog .nook-dog-button {
   pointer-events: auto;
+  position: relative;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.nook-dog {
+  display: block;
+  width: 160px;
+  height: 128px;
+}
+
+.nook-dog-button .z {
+  position: absolute;
+  right: 22px;
+  top: 6px;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  line-height: 1;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.nook-dog-button .z2 {
+  right: 8px;
+  top: -8px;
+  font-size: 10px;
+}
+
+/* Awake or doing a trick: no z's. */
+.nook-dog-button.busy .z {
+  visibility: hidden;
 }
 
 .page {
@@ -988,14 +1078,6 @@ kbd {
   display: none;
 }
 
-/* The sleeping loop is played by fx/dog-host.ts from a slow timer: switch off dog.ts's endless CSS
-   loops. Wake-up, spin and leaf keep their CSS animations (excluding them here matters: the
-   leaf ends on its head animation, so blocking it would leave the dog stuck). */
-#dog .nook-dog:not(.awake, .spin, .leaf) .body,
-#dog .nook-dog:not(.awake, .spin, .leaf) .head,
-#dog .nook-dog:not(.awake, .spin, .leaf) .z {
-  animation: none;
-}
 
 .card > .task-add {
   margin-bottom: 12px;
@@ -1053,7 +1135,7 @@ kbd {
   padding: 4px 12px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -1122,7 +1204,7 @@ kbd {
   border-top: 6px solid var(--honey);
   box-shadow: 0 10px 40px var(--banner-shadow);
   padding: 22px 30px 24px;
-  font-size: 19px;
+  font-size: 15px;
   font-weight: 800;
   text-align: center;
   max-width: min(440px, 86vw);
@@ -1239,7 +1321,7 @@ kbd {
 .kbd {
   font-family: inherit;
   font-weight: 800;
-  font-size: 14px;
+  font-size: 11px;
   background: var(--input);
   border: 1px solid var(--line);
   border-bottom-width: 3px;
@@ -1277,7 +1359,7 @@ kbd {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: 11px;
   user-select: all;
 }
 
@@ -1295,7 +1377,7 @@ kbd {
 }
 
 .today-date {
-  font-size: 15px;
+  font-size: 12px;
 }
 
 .today-date::before {
@@ -1350,8 +1432,20 @@ html::-webkit-scrollbar {
   align-items: flex-end;
   gap: 0 10px;
   padding-top: 40px;
-  background: linear-gradient(to bottom, transparent 294px, var(--plank) 294px 308px, transparent 308px) 0 0 / 100% 310px repeat-y
-    content-box;
+  position: relative;
+  isolation: isolate;
+}
+
+/* The pixel plank under every 310px row (shelf-row.png: 155 art pixels, plank in the last 16):
+   its own layer, so the dark theme can dim the wood without dimming the books. */
+.shelf::before {
+  content: "";
+  position: absolute;
+  inset: 40px 0 0;
+  z-index: -1;
+  background: url("./assets/pixel/shelf-row.png") 0 0 / 240px 310px repeat;
+  image-rendering: pixelated;
+  filter: var(--plank-filter);
 }
 
 .shelf-slot {
@@ -1377,17 +1471,11 @@ html::-webkit-scrollbar {
   cursor: pointer;
 }
 
+/* A pixel spine (fx/spine.ts) with the name written down it between its decorations. */
 .spine {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 14px 0;
-  border-radius: 10px 10px 3px 3px;
-  border-top: 10px solid var(--book-cap);
-  background: var(--project-color);
-  font-weight: 800;
-  font-size: 17px;
-  writing-mode: vertical-rl;
+  position: relative;
+  display: block;
+  line-height: 0;
   transform-origin: 50% 100%;
   transition:
     transform 0.26s ease-in-out,
@@ -1403,10 +1491,31 @@ html::-webkit-scrollbar {
   color: var(--spine-ink-light);
 }
 
+.spine-art {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 .spine-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.spine-name > span {
   max-height: 100%;
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
@@ -1471,7 +1580,7 @@ html::-webkit-scrollbar {
   text-overflow: ellipsis;
   background: var(--text);
   color: var(--bg);
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 700;
   border-radius: 8px;
   padding: 6px 10px;
@@ -1577,13 +1686,13 @@ html::-webkit-scrollbar {
 }
 
 .book-title {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .book-summary {
-  font-size: 17px;
+  font-size: 14px;
 }
 
 .book-actions {
