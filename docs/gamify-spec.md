@@ -14,7 +14,7 @@ Make real progress feel satisfying. Rewards follow work (finishing tasks, saving
 | `jar.ts` | Today's jar and pebble drop |
 | `dog.ts` | Dog: sleep, wake on click, spin, leaf. **Replaces any earlier `dog.ts`**; `mountDog` now returns `{ element, spin, leaf }` |
 
-`rewards-preview.html` shows them working together; it is a demo, not app code. Adapt colours to the app theme, keep the behaviour.
+`design/rewards-preview.html` shows them working together; it is a demo, not app code. Adapt colours to the app theme, keep the behaviour.
 
 ## 1. Combo sounds
 - Each task finished within 30 seconds of the previous one plays one step higher, up to 8 steps.

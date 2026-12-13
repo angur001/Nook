@@ -2,7 +2,7 @@
 
 Read `SPEC.md` and `gamify-spec.md` first. This replaces the project cards on the **Projects** tab only. All existing features and data must keep working.
 
-`shelf-preview.html` is the reference for look and motion. Reuse its CSS values. Its data and script are a demo: connect the real app data and match the app's existing components and theme.
+`design/shelf-preview.html` is the reference for look and motion. Reuse its CSS values. Its data and script are a demo: connect the real app data and match the app's existing components and theme.
 
 ## 1. Layout
 - Same centred column as the Today view (720 px, decided with the owner over the 900 px first written here). The top bar stays as it is now.

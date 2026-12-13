@@ -1,6 +1,6 @@
 # Nook
 
-Offline Tauri 2 desktop app, plain TS/HTML/CSS (Vite builds only). Users: the owner on Windows, his partner on Linux (Wayland possible). SPEC.md is the source of truth; `gamify-spec.md` wins on rewards. Features the user asks for go into SPEC.md too.
+Offline Tauri 2 desktop app, plain TS/HTML/CSS (Vite builds only). Users: the owner on Windows, his partner on Linux (Wayland possible). `docs/SPEC.md` is the source of truth; `docs/gamify-spec.md` wins on rewards, `docs/bookshelf-spec.md` on the Projects tab. Features the user asks for go into SPEC.md too. Design previews (demos, not app code) are in `docs/design/`.
 
 ## Rules
 - Ask before adding any dependency (npm or cargo). Tauri plugins: only global-shortcut, single-instance, notification, autostart.

@@ -1335,7 +1335,7 @@ html::-webkit-scrollbar {
   margin-left: 8px;
 }
 
-/* ---------- Projects: bookshelf (bookshelf-spec.md, look and timings from shelf-preview.html) ---------- */
+/* ---------- Projects: bookshelf (docs/bookshelf-spec.md, look and timings from docs/design/shelf-preview.html) ---------- */
 
 .page-shelf {
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

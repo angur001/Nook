@@ -1,6 +1,6 @@
 //! Data file storage.
 //!
-//! Rules (see SPEC.md §6):
+//! Rules (see docs/SPEC.md §6):
 //! - One JSON file in the app data folder, carrying a `schemaVersion`.
 //! - Writes are atomic: write a temporary file, flush it, then rename it over the real one.
 //! - Before the first save of each day, the current file is copied to `backups/`.

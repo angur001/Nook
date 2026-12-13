@@ -1,4 +1,4 @@
-﻿// Projects tab: a bookshelf (bookshelf-spec.md). One book per active project; the selected one
+﻿// Projects tab: a bookshelf (docs/bookshelf-spec.md). One book per active project; the selected one
 // opens below the shelf with its latest checkpoint and its tasks.
 import { h } from "../dom.ts";
 import {
