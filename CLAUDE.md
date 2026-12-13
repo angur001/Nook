@@ -15,16 +15,15 @@ Offline Tauri 2 desktop app, plain TS/HTML/CSS (Vite builds only). Users: the ow
 - `npm run tauri dev`. If `cargo` isn't found: `export PATH="$USERPROFILE/.cargo/bin:$PATH"`.
 - No `gh` CLI: read CI with curl on `https://api.github.com/repos/angur001/Nook/actions/runs`. Releases: use the `release` skill (CI builds the .exe and .deb into a **draft** release; the owner publishes it).
 
-## Testing in the app (the user's real data lives in `%APPDATA%\dev.nook.desktop`)
-1. Check no Nook / Vite (port 1420) is running; if one is and I didn't start it, ask the user to close it. Never kill it.
-2. Copy the data folder to the scratchpad, rename it to `.user-safe`, write sample data, run `npm run tauri dev` with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` and drive it over CDP.
-3. Afterwards stop only the PIDs I started (nook.exe and Vite's listener on 1420), restore the folder and `cmp` it against the copy.
+## Testing in the app
+Use the `app-test` skill. It runs the app with sample data, drives it over CDP, then restores the user's real data from `%APPDATA%\dev.nook.desktop`. Never kill a Nook or Vite process I didn't start.
 Back up the data file before changing its format; bump `SCHEMA_VERSION` in model.ts and storage.rs together.
 
 ## Non-obvious constraints
 - Windows are `create:false` in tauri.conf.json and built in `setup` after `app.manage(...)`, or commands run before the state exists in release builds.
 - The main window is the only writer of the data file; the capture window talks to it through `src/bridge.ts` events.
 - Both windows need identical `additionalBrowserArgs` (`--disable-gpu` halves memory). Without the GPU, CSS animation is expensive (an infinite loop cost 18-38% CPU): the dog's sleeping loop runs on a 4 fps timer (`dog-host.ts`) and its moves are timer-stepped canvas frames (`dog.ts`). No infinite CSS loops.
+- The look is pixel art, and all text is Silkscreen, body included. This was the owner's choice after comparing fonts, so don't suggest a more readable body font unless asked. New UI should use the stepped 2px pixel edges (see `.open-book`, `.card`).
 - Pixel art comes from PixelLab; log every generation in `docs/design/pixel/manifest.md` (raw outputs in `raw/`). App copies live in `src/assets/pixel/`: `dog.png` is one 80x64 sheet (frame order in dog.ts), spine-tint/spine-keep must stay in step with the `STYLES` table in `fx/spine.ts`. Draw sprites at whole-number scale with smoothing off.
 - Theme "system" follows Tauri's window theme, not prefers-color-scheme (unreliable on WebKitGTK).
 - Shortcut recording uses `keyCode` (AZERTY), falling back to `code`.
