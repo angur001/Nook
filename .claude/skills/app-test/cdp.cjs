@@ -1,4 +1,4 @@
-// cdp.js eval "<js>" | shot <file.png> — drives Nook's main window over the WebView2 debug port.
+// cdp.cjs eval "<js>" | shot <file.png> — drives Nook's main window over the WebView2 debug port.
 const fs = require("fs");
 (async () => {
   const list = await (await fetch("http://127.0.0.1:9333/json")).json();
