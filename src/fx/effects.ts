@@ -3,6 +3,9 @@
 import { h, toast } from "../dom.ts";
 import { fxSettings, sounds } from "./sounds.ts";
 import { isDark } from "../theme.ts";
+import { comboBurst } from "./rewards.ts";
+
+const STAR = new URL("../assets/pixel/star.png", import.meta.url).href;
 
 // Lighter pieces in the dark theme so they stay visible on cocoa.
 const COLORS = ["#A85A3C", "#8FA583", "#E3B566", "#D4A0A0", "#C97F5E"];
@@ -34,7 +37,7 @@ function fxLayer(): HTMLElement {
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
-type Shape = "dot" | "strip" | "leaf" | "sparkle";
+type Shape = "dot" | "strip" | "leaf" | "sparkle" | "star";
 
 interface BurstOptions {
   count: number;
@@ -52,25 +55,38 @@ function burst(x: number, y: number, o: BurstOptions) {
   const root = fxLayer();
   for (let i = 0; i < o.count; i++) {
     const shape = pick(o.shapes);
-    const size = rand(...(o.size ?? [6, 10]));
-    const color = shape === "leaf" ? pick(isDark() ? LEAVES_DARK : LEAVES) : pick(isDark() ? COLORS_DARK : COLORS);
-    const el = h("span", { class: `fx-piece fx-${shape}` }, shape === "sparkle" ? "✦" : null);
+    let el: HTMLElement;
+    if (shape === "star") {
+      // The 16 px pixel star at a whole-number scale (1x or 2x), so its pixels stay square.
+      const px = Math.random() < 0.4 ? 32 : 16;
+      el = h("img", { class: "fx-piece fx-star sprite", src: STAR, alt: "", width: px, height: px });
+      el.style.setProperty("--size", `${px}px`);
+    } else {
+      const size = rand(...(o.size ?? [6, 10]));
+      const color = shape === "leaf" ? pick(isDark() ? LEAVES_DARK : LEAVES) : pick(isDark() ? COLORS_DARK : COLORS);
+      el = h("span", { class: `fx-piece fx-${shape}` }, shape === "sparkle" ? "✦" : null);
+      el.style.setProperty("--size", `${size}px`);
+      el.style.color = color;
+      if (shape !== "sparkle") el.style.background = color;
+    }
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-    el.style.setProperty("--size", `${size}px`);
-    el.style.color = color;
-    if (shape !== "sparkle") el.style.background = color;
     root.append(el);
 
     const a = (rand(...o.angle) * Math.PI) / 180;
     const dist = rand(...o.power);
     const dx = Math.sin(a) * dist;
     const dy = -Math.cos(a) * dist;
-    const spin = rand(-540, 540);
+    // Stars only tilt a little: a spinning pixel sprite stops looking like pixel art.
+    const spin = shape === "star" ? rand(-20, 20) : rand(-540, 540);
     const anim = el.animate(
       [
         { transform: "translate(-50%, -50%) scale(0.6) rotate(0deg)", opacity: 1 },
         { transform: `translate(calc(-50% + ${dx * 0.75}px), calc(-50% + ${dy * 0.75}px)) scale(1) rotate(${spin * 0.6}deg)`, opacity: 1, offset: 0.45 },
+        // Stars are the top-combo payoff: they stay fully visible for most of the flight.
+        ...(shape === "star"
+          ? [{ transform: `translate(calc(-50% + ${dx * 0.92}px), calc(-50% + ${dy * 0.92 + o.gravity * 0.5}px)) scale(1) rotate(${spin * 0.85}deg)`, opacity: 1, offset: 0.8 }]
+          : []),
         { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + o.gravity}px)) scale(0.8) rotate(${spin}deg)`, opacity: 0 },
       ],
       { duration: rand(...o.duration), easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" },
@@ -95,7 +111,10 @@ export interface Completion {
   rewarded: boolean;
 }
 
-/** Checkbox bounce, warm confetti (more for a big task), and a combo pop or thud. Under 1 s. */
+/**
+ * Checkbox bounce, warm confetti (more for a big task, more at each combo step, pixel stars
+ * at the top step), and a combo pop or thud. Under 1 s.
+ */
 export function taskCompleted(check: HTMLElement, c: Completion) {
   if (c.rewarded) {
     if (c.big) sounds.thud(c.step);
@@ -112,12 +131,14 @@ export function taskCompleted(check: HTMLElement, c: Completion) {
     { duration: 380, easing: "ease-out" },
   );
   const { x, y } = center(check);
+  // A re-tick earns no combo step, so it gets the step-0 burst.
+  const combo = comboBurst(c.rewarded ? c.step : 0, c.big);
   burst(x, y, {
-    count: Math.round(c.big ? rand(14, 18) : rand(6, 10)),
-    shapes: pick([["dot", "strip"], ["dot", "strip", "leaf"], ["dot", "dot", "strip"]] as const),
-    power: c.big ? [40, 84] : [26, 58],
+    count: Math.round(rand(...combo.count)),
+    shapes: combo.stars ? ["star"] : pick([["dot", "strip"], ["dot", "strip", "leaf"], ["dot", "dot", "strip"]] as const),
+    power: combo.power,
     angle: pick([[-80, 80], [-60, 100], [-100, 60]] as const) as [number, number],
-    duration: [550, 850],
+    duration: combo.stars ? [750, 950] : [550, 850],
     gravity: 26,
   });
 }

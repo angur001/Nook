@@ -31,7 +31,7 @@ export function topNav(
     h(
       "div",
       { class: "nav-left" },
-      h("span", { class: "app-title" }, h("img", { class: "app-logo sprite sprite-rim", src: LOGO, alt: "", width: 32, height: 32 }), "Nook"),
+      h("span", { class: "app-title" }, h("img", { class: "app-logo sprite sprite-rim", src: LOGO, alt: "", width: 48, height: 48 }), "Nook"),
       h("nav", { class: "tabs" }, tab("projects", "Projects"), tab("today", "Today", count)),
     ),
     h(

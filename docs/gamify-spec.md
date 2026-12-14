@@ -21,6 +21,7 @@ These now live in `src/fx/`.
 ## 1. Combo sounds
 - Each task finished within 30 seconds of the previous one plays one step higher, up to 8 steps.
 - After a longer gap it starts again at the bottom. No counter is shown, so there is nothing to lose.
+- The confetti grows with the combo too (owner request, December 2026): each step throws more pieces a little further (step 6 about 2.8x step 0). The top step (8th) throws pixel gold stars (`assets/pixel/star.png`, at 1x or 2x) instead of confetti. The rule is `comboBurst` in `rewards.ts`. A re-tick gets the step-0 burst.
 
 ## 2. Dog surprises
 - On a task completion: 12% chance of a head tilt or a yawn, with a short twinkle. (These replaced the spin and the leaf with the pixel dog: they face the viewer, so they need few frames.)

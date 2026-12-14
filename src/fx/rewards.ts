@@ -31,6 +31,26 @@ export function createRewards(random: () => number = Math.random) {
   };
 }
 
+/** How a completion's burst looks at a combo step (gamify spec, section 1). */
+export interface ComboBurst {
+  /** Piece count range. */
+  count: [number, number];
+  /** Launch distance range in px. */
+  power: [number, number];
+  /** The top step throws pixel stars instead of confetti. */
+  stars: boolean;
+}
+
+/** More confetti, thrown further, at each combo step; the top step throws stars instead. */
+export function comboBurst(step: number, big: boolean): ComboBurst {
+  const s = Math.max(0, Math.min(step, COMBO_STEPS - 1));
+  if (s === COMBO_STEPS - 1) return big ? { count: [20, 26], power: [60, 120], stars: true } : { count: [12, 16], power: [44, 92], stars: true };
+  const grow = 1 + s * 0.3; // step 6 throws 2.8x as many pieces as step 0
+  const [lo, hi] = big ? [14, 18] : [6, 10];
+  const [plo, phi] = big ? [40, 84] : [26, 58];
+  return { count: [Math.round(lo * grow), Math.round(hi * grow)], power: [plo + s * 4, phi + s * 6], stars: false };
+}
+
 // ---------- Easter egg for Walae (SPEC.md, "The dog") ----------
 
 /** Notes the dog shows after a quick run of pets. Written by the owner for Walae. */

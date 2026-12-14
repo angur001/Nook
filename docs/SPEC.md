@@ -104,7 +104,7 @@ The whole app works without a mouse. Single-letter shortcuts only apply when no 
 - Background warm cream `#FAF3E8`, cards `#FFFBF5`, text dark brown `#3E2F28`
 - Accents: terracotta `#A85A3C`, sage `#8FA583`, honey `#E3B566`, dusty rose `#D4A0A0`
 - Rounded corners, soft shadows, generous spacing, fonts bundled locally (see Pixel art)
-- **Pixel art** (owner's choice, December 2026): a cosy pixel look mixed with a readable interface. Pixel illustrations for the dog, Today's jar and pebbles, the logo, and the bookshelf (spines, plank), drawn at 2x with whole pixels and no smoothing; all text in the pixel font Silkscreen (bundled, OFL), body text included (owner's choice after `docs/design/pixel-font-preview.html`), with Nunito as the fallback for characters Silkscreen lacks; text sizes are about 0.8x what a rounded font would use, 10px at the smallest; cards with stepped pixel borders. In the dark theme the sprites get a one-pixel light rim so their dark outlines stay visible. The art and how each piece was made: `docs/design/pixel/manifest.md`, previews `docs/design/pixel-preview.html` and `pixel-shelf-preview.html`.
+- **Pixel art** (owner's choice, December 2026): a cosy pixel look mixed with a readable interface. Pixel illustrations for the dog, Today's jar and pebbles, the logo (the puppy asleep in an arched nook, 48x48, owner request December 2026; it is also the app icon, built from `src-tauri/icons/source.png` with `tauri icon`), and the bookshelf (spines, plank), drawn at 2x with whole pixels and no smoothing; all text in the pixel font Silkscreen (bundled, OFL), body text included (owner's choice after `docs/design/pixel-font-preview.html`), with Nunito as the fallback for characters Silkscreen lacks; text sizes are about 0.8x what a rounded font would use, 10px at the smallest; cards with stepped pixel borders. In the dark theme the sprites get a one-pixel light rim so their dark outlines stay visible. The art and how each piece was made: `docs/design/pixel/manifest.md`, previews `docs/design/pixel-preview.html` and `pixel-shelf-preview.html`.
 - Layout: every page shares one top bar (logo, tabs, settings) that stays in the same place. Under it, the title row and the page body form one 720px column centred in the window (the Projects shelf too).
 - Light and dark themes (setting: Match system / Light / Dark, default Match system). The dark theme stays warm (cocoa browns, cream text, the same soft accents). Text must stay readable (WCAG AA contrast) in both.
 
@@ -116,7 +116,7 @@ The whole app works without a mouse. Single-letter shortcuts only apply when no 
 
 | Event | Animation | Sound |
 |---|---|---|
-| Task completed | Checkbox fills and bounces, a few warm confetti pieces, task slides to Done | Soft wooden "pop" |
+| Task completed | Checkbox fills and bounces, a few warm confetti pieces (more as the combo grows, pixel stars at the top step: gamify-spec section 1), task slides to Done | Soft wooden "pop" |
 | Checkpoint saved | The checkpoint button (or, after a quick note, the project's book) gently pulses, small leaf or sparkle | Gentle two-note chime |
 | Today list cleared (every time the last open task is completed; not for an untick + re-tick) | Larger, short celebration with a warm message | Short rising melody |
 

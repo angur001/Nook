@@ -232,9 +232,10 @@ code {
   color: var(--terracotta);
 }
 
+/* 48x48 art shown at 1x. */
 .app-logo {
-  width: 32px;
-  height: 32px;
+  width: 48px;
+  height: 48px;
 }
 
 /* Pixel sprites: whole pixels. The dark-outlined ones (dog, logo) get a one-art-pixel light rim in
@@ -1254,6 +1255,10 @@ kbd {
   height: auto;
   font-size: calc(var(--size) * 1.5);
   line-height: 1;
+  background: none;
+}
+
+.fx-star {
   background: none;
 }
 

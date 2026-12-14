@@ -28,4 +28,11 @@ Owner's verdict on the style test (2026-12-13): Silkscreen headings, keep the li
 App copies are in `src/assets/pixel/`, built from the files here:
 - `dog.png`: one 1520x64 sheet of 80x64 frames: 0-8 = `dog-wake/` (0 asleep), 9-12 = `dog-tilt/` 1-4, 13-18 = `dog-yawn/` 1-6. Played by `src/fx/dog.ts`.
 - `jar-back.png` (translucent glass, alpha x0.6) and `jar-front.png` (opaque outline, lid, shine), split from `jar.png` so the pebbles sit between them and stay clear in the dark theme.
-- `logo.png`, `spine-tint.png`, `spine-keep.png` as here; `shelf-row.png` = `plank-tile.png` at the bottom of a 120x155 tile (one 310px shelf row at 2x).
+- `logo.png` (48x48, the dog in a nook since 2026-12-14), `star.png`, `spine-tint.png`, `spine-keep.png` as here; `shelf-row.png` = `plank-tile.png` at the bottom of a 120x155 tile (one 310px shelf row at 2x).
+
+## Combo stars and the dog logo (2026-12-14)
+
+| Date | File | Tool | Settings | Cost | Notes |
+|---|---|---|---|---|---|
+| 2026-12-14 | `raw/star.png` (16x16) | create_image_pixen | "small five-pointed gold star icon, warm golden yellow with a light highlight, dark brown outline, cute sparkle collectible"; single color outline, low detail, seed 7, no background | 1 | Pixen takes no palette: `star.png` = raw snapped to `palette.png` (nearest colour, redmean; alpha cut at 128). Thrown instead of confetti at the top combo step, at 1x or 2x. |
+| 2026-12-14 | `raw/logo-dog-try1.png` (48x48) | create_image_pixflux | "app logo icon: a cute golden retriever puppy sleeping curled up inside a cozy rounded arched nook alcove, terracotta arch frame, warm cream glow inside, small cushion under the puppy, front view, centered, simple and readable"; side view, black outline, basic shading, low detail, seed 7, no background, forced palette | 1 | Used as is: `logo.png` (the old house is now `logo-house.png`). App icon: 20x nearest-neighbour into a 1024 canvas (`src-tauri/icons/source.png`), then `npx tauri icon`; the 32x32 size comes out soft (48 art pixels in 32). |

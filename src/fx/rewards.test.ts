@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COMBO_WINDOW_MS, createPetCounter, createRewards, pickNote, PET_WINDOW_MS, SURPRISE_COOLDOWN, WALAE_NOTES } from "./rewards.ts";
+import { COMBO_STEPS, COMBO_WINDOW_MS, comboBurst, createPetCounter, createRewards, pickNote, PET_WINDOW_MS, SURPRISE_COOLDOWN, WALAE_NOTES } from "./rewards.ts";
 
 const MIN = 60_000;
 
@@ -60,4 +60,19 @@ test("easter egg: a note is never the same twice in a row, and every note can co
     }
   assert.equal(seen.size, n);
   assert.equal(pickNote(null, () => 0.999), n - 1);
+});
+
+test("combo burst: more confetti at each step, stars only at the top step", () => {
+  for (const big of [false, true]) {
+    for (let s = 1; s < COMBO_STEPS - 1; s++) {
+      const a = comboBurst(s - 1, big);
+      const b = comboBurst(s, big);
+      assert.ok(b.count[0] >= a.count[0] && b.count[1] > a.count[1], `step ${s} throws more (big: ${big})`);
+      assert.equal(b.stars, false);
+    }
+    assert.equal(comboBurst(COMBO_STEPS - 1, big).stars, true);
+    assert.deepEqual(comboBurst(99, big), comboBurst(COMBO_STEPS - 1, big), "steps past the top stay at the top");
+  }
+  assert.deepEqual(comboBurst(0, false).count, [6, 10], "step 0 keeps the original few pieces");
+  assert.ok(comboBurst(0, true).count[0] > comboBurst(0, false).count[1], "a big task still throws more");
 });
