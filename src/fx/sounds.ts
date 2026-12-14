@@ -1,5 +1,5 @@
 // All Nook sounds, synthesised with the Web Audio API (no audio files).
-// The audio context is created on first use and suspended shortly after the last sound,
+// The audio context is created when the window is first idle (warmUp) or on first use, and suspended shortly after the last sound,
 // so nothing runs while the app is idle. Volume and on/off come from the app settings.
 
 export interface FxSettings {
@@ -23,18 +23,40 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
-function audio(): { ctx: AudioContext; out: GainNode } | null {
-  const s = getSettings();
-  if (!s.sound || s.volume <= 0) return null;
+/** Creates the context once. False when there is no audio device. */
+function ensureContext(): boolean {
   try {
     if (!ctx) {
       ctx = new AudioContext();
       master = ctx.createGain();
       master.connect(ctx.destination);
     }
+    return true;
   } catch {
-    return null; // No audio device: rewards stay silent.
+    return false; // No audio device: rewards stay silent.
   }
+}
+
+/**
+ * Creates the context ahead of the first sound and suspends it at once. Creating it costs
+ * 15-100 ms (the system may wake the audio device), which otherwise lands on the first tick of
+ * the session. Call it once the window is idle after startup.
+ */
+export function warmUp(): void {
+  const s = getSettings();
+  if (ctx || !s.sound || s.volume <= 0 || !ensureContext()) return;
+  if (ctx!.state === "running") void ctx!.suspend();
+}
+
+/** warmUp once the window has nothing else to do (requestIdleCallback is missing on some WebKitGTK). */
+export function warmUpWhenIdle(): void {
+  if ("requestIdleCallback" in window) requestIdleCallback(() => warmUp(), { timeout: 3000 });
+  else setTimeout(warmUp, 1500);
+}
+
+function audio(): { ctx: AudioContext; out: GainNode } | null {
+  const s = getSettings();
+  if (!s.sound || s.volume <= 0 || !ensureContext() || !ctx) return null;
   if (ctx.state === "suspended") void ctx.resume();
   master!.gain.value = Math.min(1, Math.max(0, s.volume));
   clearTimeout(idleTimer);

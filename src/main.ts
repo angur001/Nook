@@ -24,7 +24,7 @@ import { homeView } from "./views/home.ts";
 import { projectView } from "./views/project.ts";
 import { todayView } from "./views/today.ts";
 import { msUntilMidnight } from "./model.ts";
-import { configureFx } from "./fx/sounds.ts";
+import { configureFx, warmUpWhenIdle } from "./fx/sounds.ts";
 import * as fx from "./fx/effects.ts";
 
 import { settingsView } from "./views/settings.ts";
@@ -196,6 +196,8 @@ async function start() {
   });
   // Only schedules anything if the user turned the reminder on.
   scheduleReminder();
+  // The first tick of the session would otherwise pay for creating the audio context.
+  warmUpWhenIdle();
 
   // Keep "updated 2 h ago" fresh without polling: re-render list views when the window comes back.
   const refreshIfList = () => {

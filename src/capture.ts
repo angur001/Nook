@@ -10,7 +10,7 @@ import * as fx from "./fx/effects.ts";
 import { autoGrow, h } from "./dom.ts";
 import { CAPTURE_LOOSE, captureSelection } from "./model.ts";
 import { icon } from "./icons.ts";
-import { configureFx, sounds } from "./fx/sounds.ts";
+import { configureFx, sounds, warmUpWhenIdle } from "./fx/sounds.ts";
 import { applyTheme } from "./theme.ts";
 
 type Mode = "checkpoint" | "task";
@@ -380,6 +380,8 @@ async function init() {
   await listen<ProjectsPayload>(EV.projects, (e) => {
     if (e.payload.theme !== projects.theme) void applyTheme(e.payload.theme);
     projects = e.payload;
+    // Once the real settings are known (sound may be off), so the first tick here is not slowed.
+    if (!received) warmUpWhenIdle();
     received = true;
     // Don't disturb the form while it's in use; refresh the list only.
     if (document.hasFocus() && root.firstChild === form) {

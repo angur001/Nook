@@ -29,6 +29,36 @@ const load = (src: string) =>
 let sheets: Promise<[HTMLImageElement, HTMLImageElement]> | null = null;
 
 /**
+ * Finished spines by colour, design and size. Without it every visit to Projects redrew each book
+ * from scratch (5 canvases and about 19 draws), about 14 ms for 40 books. Cleared when it grows
+ * past MAX_CACHED, which only many colour or size changes in one session can reach.
+ */
+const cache = new Map<string, HTMLCanvasElement>();
+const MAX_CACHED = 200;
+
+function finished(tint: HTMLImageElement, keep: HTMLImageElement, color: string, st: (typeof STYLES)[number], w: number, h: number): HTMLCanvasElement {
+  const key = `${color}|${st.x}|${w}x${h}`;
+  let art = cache.get(key);
+  if (art) return art;
+  art = document.createElement("canvas");
+  art.width = w;
+  art.height = h;
+  const c = art.getContext("2d")!;
+  const shape = slice(tint, st, w, h);
+  c.drawImage(shape, 0, 0);
+  c.globalCompositeOperation = "multiply";
+  c.fillStyle = color;
+  c.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = "destination-in";
+  c.drawImage(shape, 0, 0);
+  c.globalCompositeOperation = "source-over";
+  c.drawImage(slice(keep, st, w, h), 0, 0);
+  if (cache.size >= MAX_CACHED) cache.clear();
+  cache.set(key, art);
+  return art;
+}
+
+/**
  * One design at art size w x h: columns 0-4 and 15-19 kept and columns 4 and 15 repeated to widen
  * (they carry each band across), then the top and bottom slices kept and a plain row repeated.
  */
@@ -76,17 +106,6 @@ export function spineArt(color: string, style: number, width: number, height: nu
   canvas.style.width = `${w * 2}px`;
   canvas.style.height = `${h * 2}px`;
   sheets ??= Promise.all([load(TINT), load(KEEP)]);
-  void sheets.then(([tint, keep]) => {
-    const c = canvas.getContext("2d")!;
-    const shape = slice(tint, st, w, h);
-    c.drawImage(shape, 0, 0);
-    c.globalCompositeOperation = "multiply";
-    c.fillStyle = color;
-    c.fillRect(0, 0, w, h);
-    c.globalCompositeOperation = "destination-in";
-    c.drawImage(shape, 0, 0);
-    c.globalCompositeOperation = "source-over";
-    c.drawImage(slice(keep, st, w, h), 0, 0);
-  });
+  void sheets.then(([tint, keep]) => canvas.getContext("2d")!.drawImage(finished(tint, keep, color, st, w, h), 0, 0));
   return { canvas, nameTop: (st.top - Y0) * 2 + 4, nameBottom: (Y1 - st.bottom) * 2 + 4 };
 }
