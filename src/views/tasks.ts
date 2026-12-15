@@ -26,7 +26,7 @@ import { dogSurprise } from "../fx/dog-host.ts";
 /** Combo and surprise state for this session. */
 const rewards = createRewards();
 
-/** Tasks that just earned their reward: the jar plays the pebble sound only for these. */
+/** Tasks that just earned their reward: the basket plays the landing sound only for these. */
 export const freshRewards = new Set<string>();
 
 /** Redraws the list that owns a row, then focuses `focus` (a CSS selector) if given. */
@@ -39,7 +39,7 @@ export interface RowOptions {
   redraw: Redraw;
 }
 
-/** Fired on document when completing a task clears the Today list (the jar wobbles). */
+/** Fired on document when completing a task clears the Today list (the basket wobbles). */
 export const TODAY_CLEARED = "nook:today-cleared";
 
 /** Small toggle that marks a task as big (hold to complete, weightier reward). */

@@ -49,6 +49,8 @@ export interface Task {
   big: boolean;
   /** Local date (YYYY-MM-DD) the task last earned its sound and surprise roll: once a day. */
   rewardedOn: string | null;
+  /** Local date the dog last ate this task's treat: no second treat that day. Absent in older files. */
+  fedOn?: string | null;
 }
 
 export interface Settings {
@@ -89,14 +91,15 @@ export interface AppData {
   celebratedOn: string | null;
   /** Local date of the last daily reminder: at most one a day. */
   remindedOn: string | null;
-  /** Pebbles of tasks deleted with "Clear completed", so the jar keeps them until midnight. */
-  clearedPebbles: { day: string; pebbles: Pebble[] } | null;
+  /** Uneaten treats in the basket, oldest first. They stay until the dog eats them (additive field). */
+  treats: Treat[];
 }
 
-export interface Pebble {
+export interface Treat {
+  /** The task that earned it (which may be deleted since). */
   id: string;
-  big: boolean;
-  doneAt: number;
+  /** From a big task. */
+  golden: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -122,7 +125,7 @@ export function emptyData(): AppData {
     settings: { ...DEFAULT_SETTINGS },
     celebratedOn: null,
     remindedOn: null,
-    clearedPebbles: null,
+    treats: [],
   };
 }
 
@@ -166,10 +169,9 @@ export function parseData(json: string | null): AppData {
     settings,
     celebratedOn: typeof raw.celebratedOn === "string" ? raw.celebratedOn : null,
     remindedOn: typeof raw.remindedOn === "string" ? raw.remindedOn : null,
-    clearedPebbles:
-      raw.clearedPebbles && typeof raw.clearedPebbles.day === "string" && Array.isArray(raw.clearedPebbles.pebbles)
-        ? raw.clearedPebbles
-        : null,
+    treats: (Array.isArray(raw.treats) ? raw.treats : [])
+      .filter((t) => typeof t?.id === "string")
+      .map((t) => ({ id: t.id, golden: t.golden === true })),
   };
 }
 
@@ -457,16 +459,18 @@ export function completeTask(
   const todayCleared = wasInToday && rewarded && todayOpenCount(data, now) === 0;
   if (todayCleared) data.celebratedOn = today;
   t.rewardedOn = today;
+  if (t.fedOn !== today && !data.treats.some((x) => x.id === id)) data.treats.push({ id, golden: t.big });
   return { todayCleared, rewarded };
 }
 
-/** Undoes a completion. A task finished on an earlier day does not jump back into Today. */
+/** Undoes a completion and takes back its treat if the dog hasn't eaten it. A task finished on an earlier day does not jump back into Today. */
 export function reopenTask(data: AppData, id: string, now = Date.now()): void {
   const t = findTask(data, id);
   if (!t || !t.done) return;
   if (t.projectId !== null && t.doneAt !== null && t.doneAt < startOfDay(now)) t.today = false;
   t.done = false;
   t.doneAt = null;
+  data.treats = data.treats.filter((x) => x.id !== id);
   touchProject(data, t.projectId, now);
 }
 
@@ -528,17 +532,23 @@ export function setBig(data: AppData, id: string, big: boolean): void {
   if (t) t.big = big;
 }
 
+/** The dog eats a treat: it leaves the basket for good. Returns it, or null if it wasn't there. */
+export function feedTreat(data: AppData, id: string, now = Date.now()): Treat | null {
+  const treat = data.treats.find((x) => x.id === id);
+  if (!treat) return null;
+  data.treats = data.treats.filter((x) => x !== treat);
+  const t = findTask(data, id);
+  if (t) t.fedOn = localDate(now);
+  return treat;
+}
+
 /**
- * Today's jar: one pebble per task completed today (any project), oldest first, including tasks
- * deleted with "Clear completed". Empty after midnight.
+ * The treats the basket draws, from the bottom of the pile up: at most `room`. Golden ones lie on
+ * top, so they are never buried, and in a full basket biscuits are the ones left out.
  */
-export function jarPebbles(data: AppData, now = Date.now()): { id: string; big: boolean }[] {
-  const dayStart = startOfDay(now);
-  const live: Pebble[] = data.tasks
-    .filter((t) => t.done && (t.doneAt ?? 0) >= dayStart && (t.doneAt ?? 0) <= now)
-    .map((t) => ({ id: t.id, big: t.big, doneAt: t.doneAt ?? 0 }));
-  const cleared = data.clearedPebbles?.day === localDate(now) ? data.clearedPebbles.pebbles : [];
-  return [...cleared, ...live].sort((a, b) => a.doneAt - b.doneAt).map(({ id, big }) => ({ id, big }));
+export function treatPile(treats: Treat[], room: number): Treat[] {
+  const golden = treats.filter((t) => t.golden).slice(0, room);
+  return [...treats.filter((t) => !t.golden).slice(0, room - golden.length), ...golden];
 }
 
 /** Tasks in Today's Completed section. */
@@ -546,13 +556,10 @@ export function todayDoneTasks(data: AppData, now = Date.now()): Task[] {
   return todayTasks(data, now).filter((t) => t.done);
 }
 
-/** "Clear completed": deletes Today's finished tasks; their pebbles stay in the jar until midnight. */
+/** "Clear completed": deletes Today's finished tasks; their treats stay in the basket. */
 export function clearCompletedToday(data: AppData, now = Date.now()): number {
   const done = todayDoneTasks(data, now);
   if (!done.length) return 0;
-  const day = localDate(now);
-  const kept = data.clearedPebbles?.day === day ? data.clearedPebbles.pebbles : [];
-  data.clearedPebbles = { day, pebbles: [...kept, ...done.map((t) => ({ id: t.id, big: t.big, doneAt: t.doneAt ?? now }))] };
   const gone = new Set(done.map((t) => t.id));
   data.tasks = data.tasks.filter((t) => !gone.has(t.id));
   return done.length;

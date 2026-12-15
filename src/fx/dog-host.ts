@@ -1,4 +1,4 @@
-// Hosts the pixel dog (dog.ts) in the main window: mounting, the sleeping loop, surprises and
+// Hosts the pixel dog (dog.ts) in the main window: mounting, the sleeping loop, surprises, treats and
 // the easter egg for Walae (a quick run of pets: a hop, a rising heart and a note).
 //
 // The sleeping loop (breathing, drifting z's) runs on a slow timer: a frame every 250 ms costs about
@@ -56,7 +56,7 @@ function sleepingLoop(d: Dog) {
   };
 }
 
-// ---------- Easter egg ----------
+// ---------- Hearts ----------
 
 /** The heart, one character per art pixel: X outline, o fill, h shine. Drawn at 2x like the dog. */
 const HEART = [
@@ -72,7 +72,6 @@ const HEART = [
   "     X     ",
 ];
 const HEART_INK: Record<string, string> = { X: "--terracotta-dark", o: "--terracotta", h: "--rose" };
-const NOTE_MS = 4500;
 
 /** A pixel heart on a canvas (sharp at any display scale), in the current theme's colours. */
 function pixelHeart(): HTMLElement {
@@ -93,6 +92,54 @@ function pixelHeart(): HTMLElement {
   return canvas;
 }
 
+/** Sends a heart up from the dog's head, `dx` px off its middle. A one-off in 2px steps, not a loop. */
+function floatHeart(footer: HTMLElement, dx = 0, delay = 0) {
+  const heart = pixelHeart();
+  footer.append(heart);
+  heart
+    .animate(
+      [
+        { transform: `translate(${dx}px, 0)`, opacity: delay ? 0 : 1 },
+        { transform: `translate(${dx}px, -2px)`, opacity: 1, offset: 0.05 },
+        { transform: `translate(${dx}px, -26px)`, opacity: 1, offset: 0.7 },
+        { transform: `translate(${dx}px, -36px)`, opacity: 0 },
+      ],
+      { duration: 1400, delay, easing: "steps(18)", fill: "both" },
+    )
+    .finished.then(() => heart.remove(), () => heart.remove());
+}
+
+// ---------- Treats (gamify spec, section 4) ----------
+
+/** When the dog has swallowed and starts to smile (the eat and feast moves in dog.ts). */
+const SWALLOWED_MS = 1100;
+/** Sideways offsets: one heart for a biscuit, five for a golden treat. */
+const HEARTS = { biscuit: [0], golden: [0, -34, 30, -16, 14] };
+
+/** Whether a point of the window is on the (visible) dog. */
+export function dogAt(x: number, y: number): boolean {
+  if (!dog || dog.footer.hidden) return false;
+  const r = dog.tricks.element.getBoundingClientRect();
+  return x >= r.left && x < r.right && y >= r.top && y < r.bottom;
+}
+
+/** A treat is held over the dog (it opens its mouth), or was taken away again. */
+export function dogMouth(open: boolean) {
+  dog?.tricks.mouth(open);
+}
+
+/** The dog eats a treat: chewing, sounds and hearts. Without animations, only the sounds. */
+export function dogEat(golden: boolean) {
+  if (!dog) return;
+  const { footer, tricks, opts } = dog;
+  sounds.eat(golden);
+  if (!opts.motionOK() || !tricks.eat(golden)) return tricks.mouth(false);
+  (golden ? HEARTS.golden : HEARTS.biscuit).forEach((dx, i) => floatHeart(footer, dx, SWALLOWED_MS + i * 160));
+}
+
+// ---------- Easter egg ----------
+
+const NOTE_MS = 4500;
 let lastNote: number | null = null;
 
 /** Hop, heart and note. The note and sound play even with animations off; the movement doesn't. */
@@ -108,15 +155,7 @@ function petReward(footer: HTMLElement, tricks: Dog, motion: boolean) {
   sounds.love();
   if (motion) {
     tricks.pet();
-    const heart = pixelHeart();
-    footer.append(heart);
-    // 2px steps, like the art; a one-off, not a loop.
-    heart
-      .animate(
-        [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-26px)", opacity: 1, offset: 0.7 }, { transform: "translateY(-36px)", opacity: 0 }],
-        { duration: 1400, easing: "steps(18)", fill: "forwards" },
-      )
-      .finished.then(() => heart.remove(), () => heart.remove());
+    floatHeart(footer);
     note.animate({ opacity: [0, 1] }, { duration: 160, easing: "steps(4)" });
   }
   setTimeout(() => {

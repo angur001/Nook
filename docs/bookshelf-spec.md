@@ -9,7 +9,7 @@ Read `SPEC.md` and `gamify-spec.md` first. This replaces the project cards on th
 - From top to bottom: "Projects" title, shelf, open book.
 - Books are centred on the shelf and stand on a plank. With many projects they wrap onto further shelves (row height 310 px).
 - New projects are added with the dashed "+" slot after the last book (no "+ New project" button in the top bar: the owner removed it as redundant).
-- Leave at least 140 px free at the bottom so the dog never covers content. The jar stays on Today only.
+- Leave at least 140 px free at the bottom so the dog never covers content. The treat basket stays on Today only.
 
 ## 2. Books
 - Pixel spines: four designs (bands, label plate, stars), one per book derived from the project ID like its size (`spineStyle`). The cover is tinted to exactly the project colour; the gold details stay as drawn. The books stand on a pixel wooden plank under every row (dimmed in the dark theme).

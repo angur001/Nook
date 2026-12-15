@@ -1,5 +1,5 @@
 // Nook dog: a pixel golden retriever (art: docs/design/pixel/manifest.md). It sleeps, wakes on a
-// click, and has two surprises (tilt, yawn) and a happy hop for the easter egg (pet). Every frame is drawn on a canvas from one sprite
+// click, eats treats, and has two surprises (tilt, yawn) and a happy hop for the easter egg (pet). Every frame is drawn on a canvas from one sprite
 // sheet and stepped by timers: no CSS animation, so it stays cheap without the GPU.
 // dog-host.ts plays the sleeping loop through pose().
 
@@ -8,8 +8,11 @@ const SHEET = new URL("../assets/pixel/dog.png", import.meta.url).href;
 const W = 80;
 const H = 64;
 
-/** Sheet cells: 0 asleep, 1-8 waking (4 a glance, 7 awake, 8 drowsy), 9-12 head tilt, 13-18 yawn. */
+/** Sheet cells: 0 asleep, 1-8 waking (4 a glance, 7 awake, 8 drowsy), 9-12 head tilt, 13-18 yawn,
+ * 19 laughing, 20 mouth wide open, 21 the same with the tongue out, 22-26 chewing (22, 23 and 26
+ * cheeks full, 24 and 25 jaw open), 27 licking its lips. */
 const ASLEEP = 0;
+const MOUTH_OPEN = 20;
 /** dy: whole art pixels up (negative) for a hop. */
 type Step = [frame: number, ms: number, dy?: number];
 const MOVES = {
@@ -21,6 +24,14 @@ const MOVES = {
   yawn: [[13, 200], [14, 180], [15, 700], [16, 300], [17, 200], [18, 200]],
   // Easter egg: wide awake, two little hops, a big smile, back to sleep.
   pet: [[7, 120], [7, 70, -2], [7, 110, -3], [7, 70, -2], [7, 110], [7, 70, -2], [7, 110, -3], [7, 70, -2], [7, 250], [16, 900], [17, 200], [18, 250], [8, 300], [1, 250]],
+  // A treat hovers over it: wakes with its mouth open, and holds the last frame (see mouth()).
+  open: [[7, 60], [19, 70], [20, 250], [21, 0]],
+  // The treat went away: a puzzled look, then back to sleep.
+  close: [[19, 80], [7, 600], [8, 250], [1, 250]],
+  // Eats a treat: three bites (sounds.eat is timed to them), licks its lips, smiles.
+  eat: [[20, 100], [22, 150], [25, 130], [23, 150], [24, 130], [22, 150], [25, 120], [26, 150], [27, 350], [19, 900], [8, 300], [1, 250]],
+  // A golden treat: the same meal, then three hops of joy.
+  feast: [[20, 100], [22, 150], [25, 130], [23, 150], [24, 130], [22, 150], [25, 120], [26, 150], [27, 350], [19, 70, -2], [19, 110, -4], [19, 70, -2], [19, 90], [19, 70, -2], [19, 110, -4], [19, 70, -2], [19, 90], [19, 70, -2], [19, 110, -4], [19, 70, -2], [21, 700], [19, 700], [8, 300], [1, 250]],
 } satisfies Record<string, Step[]>;
 export type Move = keyof typeof MOVES;
 
@@ -84,6 +95,7 @@ export function mountDog(parent: HTMLElement, animationsOn: () => boolean = () =
     let i = 0;
     const next = () => {
       if (i === steps.length) {
+        if (name === "open") return; // stays until mouth(false) or a meal
         playing = null;
         button.classList.remove("busy");
         draw(ASLEEP);
@@ -100,6 +112,15 @@ export function mountDog(parent: HTMLElement, animationsOn: () => boolean = () =
 
   return {
     element: button,
+    /** Opens the mouth for a treat and keeps it open, or gives up on it. A still picture without animations. */
+    mouth(open: boolean) {
+      if (play(open ? "open" : "close", true) || !ready) return;
+      clearTimeout(stepTimer);
+      playing = open ? "open" : null;
+      button.classList.toggle("busy", open);
+      draw(open ? MOUTH_OPEN : ASLEEP);
+    },
+    eat: (golden: boolean) => play(golden ? "feast" : "eat", true),
     /** Whether a move owns the canvas (the sleeping loop then leaves it alone). */
     busy: () => playing !== null,
     /** Sleeping pose for the loop: 0 breathing in, 1 breathing out. */

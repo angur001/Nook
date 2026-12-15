@@ -18,7 +18,6 @@ Shared palette: `palette.png` (20 colours: the theme colours from `src/styles.cs
 | 2026-12-13 | `raw/plank.png` (128x16) | create_image_pixflux | "long horizontal wooden bookshelf plank seen from the front, warm honey brown wood grain, lighter top edge, darker bottom edge, simple and tileable"; side view, lineless, basic shading, low detail, seed 7, forced palette | 1 | `plank.png` as is (end caps); `plank-tile.png` = columns 4-123, repeats without seams. Dimmed with a CSS filter in the dark theme. |
 
 Not generated:
-- Pebbles are drawn in code (6x4 art pixels, outline, highlight) so they keep jar.ts's five colours.
 - The easter egg's heart (11x10 art pixels, `fx/dog-host.ts`) is placed pixel by pixel in code, coloured from the theme variables (`--terracotta-dark` outline, `--terracotta` fill, `--rose` shine). The dog's hop reuses sheet frame 7 drawn 2-3 art pixels higher, then the yawn's smile (16-18).
 - Heading font: Silkscreen (SIL OFL 1.1), from github.com/google/fonts, in `fonts/` with its licence. Pixelify Sans was compared and dropped (its 5 reads as an S).
 
@@ -27,7 +26,7 @@ Owner's verdict on the style test (2026-12-13): Silkscreen headings, keep the li
 ## In the app (2026-12-13)
 App copies are in `src/assets/pixel/`, built from the files here:
 - `dog.png`: one 1520x64 sheet of 80x64 frames: 0-8 = `dog-wake/` (0 asleep), 9-12 = `dog-tilt/` 1-4, 13-18 = `dog-yawn/` 1-6. Played by `src/fx/dog.ts`.
-- `jar-back.png` (translucent glass, alpha x0.6) and `jar-front.png` (opaque outline, lid, shine), split from `jar.png` so the pebbles sit between them and stay clear in the dark theme.
+- (Removed 2026-12-15 with the jar) `jar-back.png` (translucent glass, alpha x0.6) and `jar-front.png` (opaque outline, lid, shine), split from `jar.png` so the pebbles sit between them and stay clear in the dark theme.
 - `logo.png` (48x48, the dog in a nook since 2026-12-14), `star.png`, `spine-tint.png`, `spine-keep.png` as here; `shelf-row.png` = `plank-tile.png` at the bottom of a 120x155 tile (one 310px shelf row at 2x).
 
 ## Combo stars and the dog logo (2026-12-14)
@@ -36,3 +35,20 @@ App copies are in `src/assets/pixel/`, built from the files here:
 |---|---|---|---|---|---|
 | 2026-12-14 | `raw/star.png` (16x16) | create_image_pixen | "small five-pointed gold star icon, warm golden yellow with a light highlight, dark brown outline, cute sparkle collectible"; single color outline, low detail, seed 7, no background | 1 | Pixen takes no palette: `star.png` = raw snapped to `palette.png` (nearest colour, redmean; alpha cut at 128). Thrown instead of confetti at the top combo step, at 1x or 2x. |
 | 2026-12-14 | `raw/logo-dog-try1.png` (48x48) | create_image_pixflux | "app logo icon: a cute golden retriever puppy sleeping curled up inside a cozy rounded arched nook alcove, terracotta arch frame, warm cream glow inside, small cushion under the puppy, front view, centered, simple and readable"; side view, black outline, basic shading, low detail, seed 7, no background, forced palette | 1 | Used as is: `logo.png` (the old house is now `logo-house.png`). App icon: 20x nearest-neighbour into a 1024 canvas (`src-tauri/icons/source.png`), then `npx tauri icon`; the 32x32 size comes out soft (48 art pixels in 32). |
+
+## Treat basket (2026-12-15)
+
+Replaces Today's jar. 8 generations.
+
+| Date | File | Tool | Settings | Cost | Notes |
+|---|---|---|---|---|---|
+| 2026-12-15 | `raw/basket.png` (56x48) | create_image_pixflux | "empty round woven wicker basket, wide open top showing the dark empty inside, thick woven rim, no handle, front view slightly from above, simple cute item icon"; low top-down, black outline, basic shading, low detail, seed 21, no background, forced palette | 1 | Used as is: `basket.png`. |
+| 2026-12-15 | `raw/basket-try1.png` (56x48) | create_image_pixflux | same, seed 7 | 1 | Not used: darker, the weave is less clear. |
+| 2026-12-15 | `raw/treat.png` (20x20) | create_image_pixen | "bone-shaped dog biscuit treat, tilted diagonally, plain baked light brown cookie, thick dark brown outline, small light highlight, simple cute icon"; single color outline, low detail, seed 7, no background | 1 | Came out orange, too close to the golden one: `treat.png` is recoloured by brightness to `#3e2f28 #8e6446 #c99c70 #f3dca8`. |
+| 2026-12-15 | `raw/treat-golden.png` (20x20) | create_image_pixen | "shiny golden dog bone, tilted diagonally, bright gold with a white sparkle highlight, thick dark brown outline, simple cute icon"; same settings | 1 | `treat-golden.png`: recoloured to `#3e2f28 #b07a20 #f2c043 #fffbf5`. |
+| 2026-12-15 | `raw/dog-mouth/frame_0-4.png` (80x64) | animate_image (first frame `dog-wake/frame_7.png`, 4 frames) | "puppy lying down looks up excitedly and opens its mouth very wide to catch a treat, tongue out, eyes wide open and happy, holds the mouth wide open; body stays still lying down"; seed 7 | 1 | 1, 2 and 4 snapped into `dog-mouth/`. |
+| 2026-12-15 | `raw/dog-eat-try1/frame_0-8.png` (80x64) | animate_image (first frame `dog-wake/frame_7.png`, 8 frames) | "puppy lying down happily chews food: cheeks puff, jaw moves up and down munching, eyes squint with joy, then licks its lips with its tongue; body stays still lying down"; seed 7 | 1 | Not used: reads as falling asleep. |
+| 2026-12-15 | `raw/dog-eat/frame_0-8.png` (80x64) | animate_image (first frame `raw/dog-mouth/frame_1.png`, 8 frames) | "happy puppy munching a biscuit: mouth closes with both cheeks puffed out full of food, chews with big jaw movements, mouth closed then open then closed, crumbs; eyes stay happily closed, body still"; seed 21 | 1 | 3, 4, 5, 6 and 8 snapped into `dog-eat/`. |
+| 2026-12-15 | `raw/dog-lick/frame_0-8.png` (80x64) | animate_image (first frame `raw/dog-mouth/frame_1.png`, 8 frames) | "dog eating: jaw chews quickly, mouth shuts with bulging cheeks, smiles while chewing, then licks its nose with a pink tongue; eyes closed in joy, body still"; seed 7 | 1 | Only 1 used: `dog-eat/lick.png`. |
+
+In the app: `basket-back.png` is `basket.png`; `basket-front.png` is its part below the front edge of the opening, drawn over the treats. `dog.png` is now 28 frames (2240x64): 19-21 = `dog-mouth/` 1, 2, 4; 22-26 = `dog-eat/` 3, 4, 5, 6, 8; 27 = `dog-eat/lick.png`.

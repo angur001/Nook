@@ -44,7 +44,8 @@ import {
   shouldRemind,
   shortcutFromKey,
   pruneLooseDone,
-  jarPebbles,
+  feedTreat,
+  treatPile,
   parseBigPrefix,
   clearCompletedToday,
   todayDoneTasks,
@@ -468,25 +469,56 @@ test("a task earns its reward once a day, also across a restart", () => {
   assert.equal(completeTask(d, t.id, nextDay).rewarded, true, "a new day earns again");
 });
 
-test("the jar holds today's completions, oldest first, and empties at midnight", () => {
-  const d = emptyData();
+test("finishing a task earns a treat, golden for a big one, kept until eaten", () => {
+  let d = emptyData();
   const p = createProject(d, "P");
-  const day = (h: number, m = 0) => new Date(2026, 3, 10, h, m).getTime();
   const a = addTask(d, p.id, "a");
   const b = addTask(d, null, "b");
-  const c = addTask(d, p.id, "c");
-  setBig(d, c.id, true);
-  completeTask(d, b.id, day(9));
-  completeTask(d, a.id, day(8));
-  completeTask(d, c.id, day(10));
-  assert.deepEqual(jarPebbles(d, day(23, 59)), [
-    { id: a.id, big: false },
-    { id: b.id, big: false },
-    { id: c.id, big: true },
-  ]);
-  reopenTask(d, b.id, day(11));
-  assert.equal(jarPebbles(d, day(11)).length, 2, "unticking removes the pebble");
-  assert.deepEqual(jarPebbles(d, new Date(2026, 3, 11, 0, 0).getTime()), [], "empty after midnight");
+  setBig(d, b.id, true);
+  completeTask(d, a.id);
+  completeTask(d, b.id);
+  assert.deepEqual(d.treats, [{ id: a.id, golden: false }, { id: b.id, golden: true }]);
+  deleteTask(d, a.id);
+  d = parseData(JSON.stringify(d)); // restart
+  assert.equal(d.treats.length, 2, "deleting the task keeps its treat");
+  assert.deepEqual(feedTreat(d, a.id), { id: a.id, golden: false });
+  assert.equal(feedTreat(d, a.id), null, "eaten only once");
+  assert.deepEqual(d.treats, [{ id: b.id, golden: true }]);
+});
+
+test("a task gives at most one treat a day", () => {
+  let d = emptyData();
+  const t = addTask(d, null, "t");
+  const day = (n: number) => new Date(2026, 3, n, 9).getTime();
+  completeTask(d, t.id, day(10));
+  reopenTask(d, t.id, day(10));
+  assert.equal(d.treats.length, 0, "unticking takes it back");
+  completeTask(d, t.id, day(10));
+  assert.equal(d.treats.length, 1, "re-ticking returns it");
+  feedTreat(d, t.id, day(10));
+  reopenTask(d, t.id, day(10));
+  d = parseData(JSON.stringify(d));
+  completeTask(d, t.id, day(10));
+  assert.equal(d.treats.length, 0, "already eaten today, also after a restart");
+  reopenTask(d, t.id, day(11));
+  completeTask(d, t.id, day(11));
+  assert.equal(d.treats.length, 1, "a new day earns again");
+});
+
+test("golden treats lie on top of the pile and are never left out before biscuits", () => {
+  const t = (id: string, golden = false) => ({ id, golden });
+  const all = [t("a"), t("G", true), t("b"), t("c"), t("H", true)];
+  const ids = (room: number) => treatPile(all, room).map((x) => x.id).join("");
+  assert.equal(ids(9), "abcGH");
+  assert.equal(ids(3), "aGH");
+  assert.equal(ids(1), "G");
+});
+
+test("files without treats load with an empty basket, and broken treats are dropped", () => {
+  const d = emptyData() as Partial<AppData>;
+  delete d.treats;
+  assert.deepEqual(parseData(JSON.stringify(d)).treats, []);
+  assert.deepEqual(parseData(JSON.stringify({ ...d, treats: [null, { id: 3 }, { id: "x" }] })).treats, [{ id: "x", golden: false }]);
 });
 
 test("!big at the start makes a big task and is removed from the text", () => {
@@ -504,7 +536,7 @@ test("!big at the start makes a big task and is removed from the text", () => {
   assert.throws(() => addTask(d, p.id, "!big   "));
 });
 
-test("clear completed deletes today's done tasks and the jar keeps their pebbles until midnight", () => {
+test("clear completed deletes today's done tasks and the basket keeps their treats", () => {
   let d = emptyData();
   const p = createProject(d, "P");
   const day = (h: number) => new Date(2026, 3, 10, h).getTime();
@@ -520,11 +552,10 @@ test("clear completed deletes today's done tasks and the jar keeps their pebbles
   assert.deepEqual(todayTasks(d, day(11)).map((t) => t.id), [open.id]);
   assert.ok(d.tasks.some((t) => t.id === notToday.id), "a done task not in Today stays");
   d = parseData(JSON.stringify(d)); // survives a restart
-  assert.deepEqual(jarPebbles(d, day(12)).map((x) => x.id), [a.id, b.id, notToday.id]);
+  assert.deepEqual(d.treats.map((x) => x.id), [a.id, b.id, notToday.id]);
   completeTask(d, open.id, day(13));
   clearCompletedToday(d, day(14));
-  assert.equal(jarPebbles(d, day(15)).length, 4, "a second clear adds to the kept pebbles");
-  assert.deepEqual(jarPebbles(d, new Date(2026, 3, 11, 9).getTime()), [], "empty the next day");
+  assert.equal(d.treats.length, 4);
   assert.equal(clearCompletedToday(d, day(16)), 0);
 });
 

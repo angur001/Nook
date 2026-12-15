@@ -1,7 +1,7 @@
-import { confirmDialog, h } from "../dom.ts";
-import { activeProjects, addTask, clearCompletedToday, findProject, jarPebbles, todayTasks } from "../model.ts";
-import { mountJar } from "../fx/jar.ts";
-import { motionOK } from "../fx/effects.ts";
+import { confirmDialog, h, toast } from "../dom.ts";
+import { activeProjects, addTask, clearCompletedToday, feedTreat, findProject, todayTasks } from "../model.ts";
+import { cancelDrag, mountBasket } from "../fx/basket.ts";
+import { dogEat } from "../fx/dog-host.ts";
 import { sounds } from "../fx/sounds.ts";
 import { LEAVE_EVENT } from "../router.ts";
 import { topNav } from "./nav.ts";
@@ -14,14 +14,29 @@ let pick = "";
 export function todayView(): HTMLElement {
   const main = h("main", { class: "page" });
 
-  // The jar lives outside the redrawn part, so it remembers which pebbles it already shows.
-  const jarBox = h("aside", { class: "today-jar" });
-  const jar = mountJar(jarBox, motionOK);
-  // Clearing Today redraws the list after the last row slides away: wobble once its pebble is in.
+  // The basket lives outside the redrawn part, so it remembers which treats it already shows.
+  const basketBox = h("aside", { class: "today-basket", "aria-label": "Treats" });
+  const basket = mountBasket(basketBox, {
+    feed(treat) {
+      if (!data.settings.showDog) return toast("The dog is hidden. You can show it in Settings.");
+      if (!feedTreat(data, treat.id)) return;
+      save();
+      basket.set(data.treats);
+      dogEat(treat.golden);
+    },
+  });
+  // Clearing Today redraws the list after the last row slides away: wobble once its treat is in.
   let wobbleNext = false;
   const onCleared = () => (wobbleNext = true);
   document.addEventListener(TODAY_CLEARED, onCleared);
-  window.addEventListener(LEAVE_EVENT, () => document.removeEventListener(TODAY_CLEARED, onCleared), { once: true });
+  window.addEventListener(
+    LEAVE_EVENT,
+    () => {
+      document.removeEventListener(TODAY_CLEARED, onCleared);
+      cancelDrag();
+    },
+    { once: true },
+  );
 
   // Completed is folded each time Today opens, and stays as the user left it across redraws.
   let completedOpen = false;
@@ -87,7 +102,7 @@ export function todayView(): HTMLElement {
             onclick: async () => {
               const n = doneTasks.length;
               const ok = await confirmDialog(
-                `Delete the ${n === 1 ? "completed task" : `${n} completed tasks`} for good? Today's jar keeps its pebbles.`,
+                `Delete the ${n === 1 ? "completed task" : `${n} completed tasks`} for good? The basket keeps its treats.`,
                 "Clear completed",
                 true,
               );
@@ -135,17 +150,17 @@ export function todayView(): HTMLElement {
                 doneTasks.length ? completed : null,
               ],
         ),
-        jarBox,
+        basketBox,
       ),
     );
-    // One pebble per task finished today. The pebble sound only for a task that just earned its
-    // reward (re-ticking restores the pebble silently).
-    const dropped = jar.set(jarPebbles(data));
-    if (dropped.some((id) => freshRewards.has(id))) sounds.pebble();
+    // The landing sound only for a task that just earned its reward (re-ticking returns the treat
+    // silently).
+    const fresh = basket.set(data.treats).filter((t) => freshRewards.has(t.id));
+    if (fresh.length) sounds.treat(fresh.some((t) => t.golden));
     freshRewards.clear();
     if (wobbleNext) {
       wobbleNext = false;
-      jar.wobble();
+      basket.wobble();
     }
     if (focus) focusQuiet(main.querySelector<HTMLElement>(focus));
   };

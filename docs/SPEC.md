@@ -55,7 +55,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - Unfinished ones stay in Today until completed or removed by the user.
 - The title row shows "Today" with the date right beside it on the same line (e.g. "Today · Sunday 13 December").
 - Tasks completed today move to a **Completed (N)** section under the open tasks, folded by default, until midnight. Unticking one there puts it back in the open list.
-- Completed has a **Clear completed** button. It asks for confirmation, then deletes every task in that section (project and loose ones). Today's jar keeps its pebbles for the rest of the day: the pebbles of cleared tasks are stored in the data file (an additive field, no schema bump).
+- Completed has a **Clear completed** button. It asks for confirmation, then deletes every task in that section (project and loose ones). Their treats stay in the basket (`gamify-spec.md`, section 4).
 - Ticking, deleting or removing a task never changes the scroll position.
 
 ### 4.5 Quick capture
@@ -63,7 +63,7 @@ It is used for code, studies and work. It must stay a single-purpose tool. If a 
 - Pick a project, then add either a checkpoint or a task. In task mode the list also offers "No project · Today", which adds a loose task to Today; this works even with no projects.
 - The window always opens in Task mode on "No project · Today" (shortcut, tray and `--quick-note` alike); unsaved text stays in its fields. Switching to Task mode also selects "No project · Today", not the checkpoint's project. Checkpoint mode preselects the last used project.
 - Below the fields, in both modes, it lists all open tasks of the selected project (for "No project · Today": the open loose tasks). Only this list scrolls, vertically, with a pixel-style scrollbar. Long task text wraps (a very long word breaks), with the checkbox level with the first line; nothing scrolls sideways or is cut off. Moving through the tasks with the keyboard scrolls the focused one into view.
-- A task can be ticked there with a click or `Space` (big tasks: hold, as in the app). The main window does the completion, so it counts as usual (combo, jar, reward once a day). The pop and confetti play in the quick note window, and the task slides out of the list smoothly.
+- A task can be ticked there with a click or `Space` (big tasks: hold, as in the app). The main window does the completion, so it counts as usual (combo, treat, reward once a day). The pop and confetti play in the quick note window, and the task slides out of the list smoothly.
 - Fully usable by keyboard (see 4.7). `Enter` in a one-line field (the task, or Next step) saves and keeps the window open for the next entry, with a short "saved" note; `Ctrl+Enter` and the Save button save and close; `Esc` closes.
 - Keep unsaved text if the window is closed by accident.
 - **Linux/Wayland:** in-app global shortcuts may not work. Support a `--quick-note` command line argument that opens the capture window in the already running instance (single instance), so the user can bind it in their system's keyboard settings. Detect Wayland and show these instructions in Settings.
@@ -91,6 +91,7 @@ The whole app works without a mouse. Single-letter shortcuts only apply when no 
 | Main | `←` `→` | Move between books on the shelf (`Enter` or `Space` opens one) |
 | Main | `↑` `↓` | Move between tasks |
 | Main | `Space` | Tick the focused task (hold for a big task) |
+| Main | `Enter` or `Space` on the treat basket | Feed the dog a treat (Today) |
 | Main | `Alt+↑` `Alt+↓` | Reorder (books: `Alt+←` `Alt+→`) |
 | Main | `E` or `F2` | Edit the focused task / rename the project |
 | Main | `Delete` | Delete the focused task |
@@ -104,15 +105,15 @@ The whole app works without a mouse. Single-letter shortcuts only apply when no 
 - Background warm cream `#FAF3E8`, cards `#FFFBF5`, text dark brown `#3E2F28`
 - Accents: terracotta `#A85A3C`, sage `#8FA583`, honey `#E3B566`, dusty rose `#D4A0A0`
 - Rounded corners, soft shadows, generous spacing, fonts bundled locally (see Pixel art)
-- **Pixel art** (owner's choice, December 2026): a cosy pixel look mixed with a readable interface. Pixel illustrations for the dog, Today's jar and pebbles, the logo (the puppy asleep in an arched nook, 48x48, owner request December 2026; it is also the app icon, built from `src-tauri/icons/source.png` with `tauri icon`), and the bookshelf (spines, plank), drawn at 2x with whole pixels and no smoothing; all text in the pixel font Silkscreen (bundled, OFL), body text included (owner's choice after `docs/design/pixel-font-preview.html`), with Nunito as the fallback for characters Silkscreen lacks; text sizes are about 0.8x what a rounded font would use, 10px at the smallest; cards with stepped pixel borders. In the dark theme the sprites get a one-pixel light rim so their dark outlines stay visible. The art and how each piece was made: `docs/design/pixel/manifest.md`, previews `docs/design/pixel-preview.html` and `pixel-shelf-preview.html`.
+- **Pixel art** (owner's choice, December 2026): a cosy pixel look mixed with a readable interface. Pixel illustrations for the dog, the treat basket and treats, the logo (the puppy asleep in an arched nook, 48x48, owner request December 2026; it is also the app icon, built from `src-tauri/icons/source.png` with `tauri icon`), and the bookshelf (spines, plank), drawn at 2x with whole pixels and no smoothing; all text in the pixel font Silkscreen (bundled, OFL), body text included (owner's choice after `docs/design/pixel-font-preview.html`), with Nunito as the fallback for characters Silkscreen lacks; text sizes are about 0.8x what a rounded font would use, 10px at the smallest; cards with stepped pixel borders. In the dark theme the sprites get a one-pixel light rim so their dark outlines stay visible. The art and how each piece was made: `docs/design/pixel/manifest.md`, previews `docs/design/pixel-preview.html` and `pixel-shelf-preview.html`.
 - Layout: every page shares one top bar (logo, tabs, settings) that stays in the same place. Under it, the title row and the page body form one 720px column centred in the window (the Projects shelf too).
 - Light and dark themes (setting: Match system / Light / Dark, default Match system). The dark theme stays warm (cocoa browns, cream text, the same soft accents). Text must stay readable (WCAG AA contrast) in both.
 
-**The dog:** a small sleeping pixel golden retriever puppy sits in the bottom-right corner of the main window (`src/fx/dog.ts`). It is fixed to the window, not the page, like a game HUD: it stays put while the page scrolls. Pages leave enough room at the bottom that the end of a list can always scroll above it, and clicks pass through everything but the dog itself. Clicking it wakes it briefly (only when animations are allowed). It never covers content, never takes keyboard focus, holds still when Nook is not the active window or after 20 s without input, and can be hidden in Settings.
+**The dog:** a small sleeping pixel golden retriever puppy sits in the bottom-right corner of the main window (`src/fx/dog.ts`). It is fixed to the window, not the page, like a game HUD: it stays put while the page scrolls. Pages leave enough room at the bottom that the end of a list can always scroll above it, and clicks pass through everything but the dog itself. Clicking it wakes it briefly (only when animations are allowed). It eats the treats dragged onto it (`gamify-spec.md`, section 4). It never covers content, never takes keyboard focus, holds still when Nook is not the active window or after 20 s without input, and can be hidden in Settings.
 
 **Easter egg for Walae** (owner request, December 2026; everyone can find it): clicking the dog 5 times within 2 s makes it hop twice and smile while a pixel heart rises above its head, a soft heartbeat-and-sparkle sound plays (synthesised, like every Nook sound), and a speech bubble with stepped pixel edges shows one of the owner's notes for about 4.5 s, never the same note twice in a row. The notes are `WALAE_NOTES` in `src/fx/rewards.ts`. With animations off or "reduce motion" on, only the note and the sound play. It ignores the dog surprises setting, since it only happens when asked for.
 
-**Rewards** (the part that should feel exciting). `gamify-spec.md` extends these (combo sounds, dog surprises, big tasks, Today's jar) and wins where the two differ:
+**Rewards** (the part that should feel exciting). `gamify-spec.md` extends these (combo sounds, dog surprises, big tasks, treats) and wins where the two differ:
 
 | Event | Animation | Sound |
 |---|---|---|

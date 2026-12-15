@@ -92,7 +92,7 @@ Nook follows your computer's light or dark mode. To always use one, go to **Sett
 
 - Finishing tasks close together plays a rising note each time. Take a longer break and it starts again from the bottom.
 - **Big tasks:** click the little stone next to a task to mark it as big. You then hold its checkbox for a moment (mouse, Space or Enter) to complete it, and it gets a bigger celebration.
-- **Today's jar:** every task you finish today drops a pebble into the jar on the Today page. It empties at midnight.
+- **Treats:** every task you finish drops a biscuit into the basket on the Today page, and a big task drops a golden bone. Drag a treat onto the dog to feed it (or press Enter on the basket). Treats stay until the dog eats them.
 - Now and then the dog does a little trick when you finish a task. Turn this off with **Dog surprises** in Settings.
 - Ticking the same task again on the same day doesn't replay the sound.
 

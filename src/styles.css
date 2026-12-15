@@ -238,8 +238,8 @@ code {
   height: 48px;
 }
 
-/* Pixel sprites: whole pixels. The dark-outlined ones (dog, logo) get a one-art-pixel light rim in
-   the dark theme; the jar does not need one, and its see-through glass would turn milky under it. */
+/* Pixel sprites: whole pixels. The dark-outlined ones (dog, logo, basket) get a one-art-pixel light rim in
+   the dark theme. */
 .sprite {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -975,41 +975,70 @@ kbd {
 
 /* ---------- Today ---------- */
 
-/* Today's jar is fixed to the window's bottom-left corner, opposite the dog: it stays put while
-   the page scrolls, and clicks pass through it. */
-.today-jar {
+/* The treat basket is fixed to the window's bottom-left corner, opposite the dog: it stays put while
+   the page scrolls. */
+.today-basket {
   position: fixed;
-  left: 28px;
+  left: 20px;
   bottom: 12px;
   z-index: 5;
-  width: 96px;
+  pointer-events: none;
+  line-height: 0;
+}
+
+/* The pixel basket (fx/basket.ts): 56x64 art pixels at 2x; "+n" when it overflows. Only the basket
+   and its pile catch the pointer, and only when there is a treat to take. */
+.basket {
+  position: relative;
+  display: block;
+  width: 112px;
+  height: 128px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform-origin: 50% 100%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.basket.empty-basket {
   pointer-events: none;
 }
 
-/* The pixel jar (fx/jar.ts): 48x64 art pixels at 2x; "+n" when it overflows. */
-.jar {
-  position: relative;
-  width: 96px;
-  height: 128px;
-  transform-origin: 50% 100%;
-}
-
-.jar canvas {
+.basket canvas {
   display: block;
-  width: 96px;
+  width: 112px;
   height: 128px;
 }
 
-.jar-more {
+.basket-more {
   position: absolute;
-  top: 34px;
-  left: 0;
-  right: 0;
-  text-align: center;
+  top: 14px;
+  right: 6px;
   font-family: var(--font-pixel);
   font-size: 12px;
+  line-height: 1;
   font-weight: 700;
   color: var(--muted);
+}
+
+/* The treat being dragged: 20x20 art pixels at 2x, its middle on the pointer. */
+.treat-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+}
+
+.dragging-treat,
+.dragging-treat * {
+  cursor: grabbing !important;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Projects, Today and Settings share one frame: same width, same header, same title row,
@@ -1075,8 +1104,8 @@ kbd {
   visibility: hidden;
 }
 
-/* Easter egg (fx/dog-host.ts): a pixel heart (11x10 art pixels at 2x) rises above the dog's head,
-   and a note shows in a speech bubble. Neither catches clicks. */
+/* Treats and the easter egg (fx/dog-host.ts): a pixel heart (11x10 art pixels at 2x) rises above the
+   dog's head. For the easter egg a note also shows in a speech bubble. Neither catches clicks. */
 .dog-heart {
   position: absolute;
   right: 76px;

@@ -10,6 +10,7 @@ export const MAIN_KEYS: [string, string][] = [
   ["← →", "Move between books on the shelf (Enter opens one)"],
   ["↑ ↓", "Move between tasks"],
   ["Space", "Tick the focused task (hold for a big task)"],
+  ["Enter or Space (treat basket)", "Feed the dog a treat (Today)"],
   ["Alt+↑ / Alt+↓", "Reorder tasks (books: Alt+← / Alt+→)"],
   ["E or F2", "Edit the focused task / rename the project"],
   ["Delete", "Delete the focused task"],
