@@ -58,7 +58,7 @@ Owner request, December 2026. This replaced Today's jar.
 - A task earns its sound and surprise roll once per day. Unticking and ticking again returns an uneaten treat with no sound or surprise. Save this with the task, so a restart does not reset it (`rewards.ts` only remembers it while running).
 
 ## 6. Settings
-- Sound on/off and volume (`soundSettings`), animations on/off, dog surprises on/off, show dog on/off.
+- Sound on/off and volume, animations on/off, dog surprises on/off, show dog on/off.
 - With animations off or "reduce motion" on: no bursts, drops, wobble or dog tricks. Ticking still works, including hold.
 
 ## Not included

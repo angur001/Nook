@@ -1,5 +1,6 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   activeProjects,
   newId,
@@ -628,4 +629,11 @@ test("quick note selection: the asked entry, else the last project, else the fir
   assert.equal(captureSelection(checkpoint, "gone", "gone too"), "a");
   assert.equal(captureSelection(checkpoint, null, null), "a");
   assert.equal(captureSelection([], CAPTURE_LOOSE, "a"), null);
+});
+
+test("SCHEMA_VERSION matches storage.rs", () => {
+  const rs = readFileSync(new URL("../src-tauri/src/storage.rs", import.meta.url), "utf8");
+  const m = rs.match(/pub const SCHEMA_VERSION: u64 = (\d+);/);
+  assert.ok(m, "SCHEMA_VERSION not found in storage.rs");
+  assert.equal(Number(m[1]), SCHEMA_VERSION, "bump SCHEMA_VERSION in model.ts and storage.rs together");
 });
